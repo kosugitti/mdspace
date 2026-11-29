@@ -113,7 +113,8 @@ carries the unit of the ratings. The reach of the force is thus fixed
 relative to the spread of the map, as in Abelson's model.
 
 \code{mu} and \code{xi} are integrated out analytically, so the likelihood is in
-closed form and is maximized by \code{\link[stats:optim]{stats::optim()}} (BFGS) over the
+closed form and is maximized by \code{\link[stats:optim]{stats::optim()}} (BFGS, with the analytic
+gradient) over the
 coordinates, \code{alpha}, \code{log(beta)} and the logarithms of the four standard
 deviations (marginal maximum likelihood). Without missing evaluations the
 estimate of \code{eta} is the mean of each column of \code{ratings} (profile

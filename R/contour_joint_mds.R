@@ -40,7 +40,8 @@
 #' relative to the spread of the map, as in Abelson's model.
 #'
 #' `mu` and `xi` are integrated out analytically, so the likelihood is in
-#' closed form and is maximized by [stats::optim()] (BFGS) over the
+#' closed form and is maximized by [stats::optim()] (BFGS, with the analytic
+#' gradient) over the
 #' coordinates, `alpha`, `log(beta)` and the logarithms of the four standard
 #' deviations (marginal maximum likelihood). Without missing evaluations the
 #' estimate of `eta` is the mean of each column of `ratings` (profile
@@ -226,9 +227,14 @@ contour_joint_mds <- function(dissim, ratings, ndim = 2,
 
   # sigma_xi = 0 のモデル -> 全体のモデル(前者の解も出発点に加える) --------------------------------
   fit_from <- function(inits, null) {
-    obj <- function(par) .cj_negll(if (null) append(par, -Inf, after = ixi - 1) else par, dat)
+    full <- function(par) if (null) append(par, -Inf, after = ixi - 1) else par
+    obj <- function(par) .cj_negll(full(par), dat)
+    gr <- function(par) {
+      g <- tryCatch(.cj_grad(full(par), dat), error = function(e) rep(0, length(full(par))))
+      if (null) g[-ixi] else g
+    }
     lapply(inits, function(p) {
-      f <- stats::optim(p, obj, method = "BFGS", control = list(maxit = maxit, reltol = reltol))
+      f <- stats::optim(p, obj, gr, method = "BFGS", control = list(maxit = maxit, reltol = reltol))
       if (null) f$par <- append(f$par, -Inf, after = ixi - 1)
       f
     })
@@ -448,9 +454,85 @@ contour_joint_mds <- function(dissim, ratings, ndim = 2,
   return(-ll)
 }
 
+# 負の周辺対数尤度の勾配(内部・解析的・.cj_negll と同じ母数の並び) ------------------------------------
+.cj_grad <- function(par, dat) {
+  J <- dat$J
+  P <- dat$P
+  nc <- .cj_ncoord(J, P)
+  p <- .cj_unpack(par, dat)
+  tau <- p$tau
+  delta <- as.matrix(stats::dist(tau))
+  sg <- p$sd
+  ps <- dat$ps
+  # 類似度の側: 対ごとに m = alpha + beta delta，a = sigma^2 + n sigma_mu^2，r = 平均 - m
+  ok <- ps$n > 0
+  n <- ps$n[ok]
+  jj <- ps$j[ok]
+  kk <- ps$k[ok]
+  dl <- delta[cbind(jj, kk)]
+  a <- sg[["sigma"]]^2 + n * sg[["sigma_mu"]]^2
+  r <- ps$mean_d[ok] - p$alpha - p$beta * dl
+  gm <- n * r / a                                          # d ll / d m
+  s1 <- sg[["sigma"]]
+  s2 <- sg[["sigma_mu"]]
+  g <- c(alpha = sum(gm), lbeta = p$beta * sum(gm * dl),
+         lsig = s1 * sum(-(n - 1) / s1 - s1 / a + ps$ssw[ok] / s1^3 + n * r^2 * s1 / a^2),
+         lsmu = s2 * sum(-n * s2 / a + n^2 * r^2 * s2 / a^2))
+  Gd <- matrix(0, J, J)                                    # d ll / d delta_jk
+  Gd[cbind(jj, kk)] <- p$beta * gm
+  Gd <- Gd + t(Gd)
+  # 評価の側: d ll = tr(G d Sigma)。欠測のパタンごとに観測した部分の G を足し込む
+  Omega <- 1 / (1 + delta^2)
+  OO <- tcrossprod(Omega)
+  Sig <- sg[["sigma_xi"]]^2 * OO + diag(sg[["sigma_eps"]]^2, J)
+  G <- matrix(0, J, J)
+  g_eta <- numeric(J)
+  for (gr in dat$vd$groups) {
+    o <- gr$o
+    Si <- chol2inv(chol(Sig[o, o, drop = FALSE]))
+    if (dat$vd$free_eta) {
+      E <- sweep(gr$Y, 2, p$eta[o])
+      S <- crossprod(E)
+      ng <- nrow(E)
+      g_eta[o] <- g_eta[o] + as.vector(Si %*% colSums(E))
+    } else {
+      S <- gr$S
+      ng <- gr$n
+    }
+    G[o, o] <- G[o, o] + (Si %*% S %*% Si - ng * Si) / 2
+  }
+  g <- c(g, lsxi = 2 * sg[["sigma_xi"]]^2 * sum(G * OO), lsep = 2 * sg[["sigma_eps"]]^2 * sum(diag(G)))
+  A <- sg[["sigma_xi"]]^2 * (G %*% Omega + Omega %*% G)    # d ll / d Omega_jk(各成分を別々とみて)
+  Gd <- Gd + 2 * A * (-2 * delta / (1 + delta^2)^2)        # omega_jk と omega_kj の両方が delta_jk に依る
+  # delta -> tau
+  W <- Gd / ifelse(delta > 0, delta, Inf)
+  diag(W) <- 0
+  Gt <- rowSums(W) * tau - W %*% tau
+  # tau = c (X - 平均)，c = sqrt(J / S2) -> 足場の X -> 母数 u
+  X <- matrix(0, J, P)
+  X[2, 1] <- 1
+  pos <- 0
+  for (m in seq_len(J)[-(1:2)]) {
+    k <- min(m - 1, P)
+    X[m, seq_len(k)] <- par[pos + seq_len(k)]
+    pos <- pos + k
+  }
+  Xc <- sweep(X, 2, colMeans(X))
+  S2 <- sum(Xc^2)
+  cc <- sqrt(J / S2)
+  H <- cc * Gt - (cc / S2) * sum(Gt * Xc) * Xc
+  GX <- sweep(H, 2, colMeans(H))
+  gu <- unlist(lapply(seq_len(J)[-(1:2)], function(m) GX[m, seq_len(min(m - 1, P))]))
+  out <- c(gu, g)
+  if (dat$vd$free_eta) {
+    out <- c(out, g_eta)
+  }
+  return(-unname(out))
+}
+
 # ヘッセ行列からの近似標準誤差(内部) --------------------------------------------------------
 .cj_se <- function(par, dat, p) {
-  H <- tryCatch(stats::optimHess(par, .cj_negll, dat = dat), error = function(e) NULL)
+  H <- tryCatch(stats::optimHess(par, .cj_negll, .cj_grad, dat = dat), error = function(e) NULL)
   V <- if (is.null(H)) NULL else tryCatch(solve(H), error = function(e) NULL)
   if (is.null(V) || any(!is.finite(diag(V))) || any(diag(V) < 0)) {
     return(NULL)

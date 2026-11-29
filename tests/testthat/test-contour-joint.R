@@ -131,3 +131,27 @@ test_that("print, summary and plot work for contour_joint_mds", {
   g2 <- plot(fit, type = "persp")
   expect_equal(dim(g2$z), c(41L, 41L))
 })
+
+test_that("the analytic gradient agrees with finite differences", {
+  d <- cj_data()
+  fd_check <- function(dat, par) {
+    g <- .cj_grad(par, dat)
+    fd <- vapply(seq_along(par), function(i) {
+      e <- replace(numeric(length(par)), i, 1e-5)
+      (.cj_negll(par + e, dat) - .cj_negll(par - e, dat)) / 2e-5
+    }, numeric(1))
+    max(abs(g - fd) / pmax(abs(fd), 1))
+  }
+  ds <- .cj_dissim(d$dissim, LETTERS[1:6], "dissimilarity")
+  set.seed(3)
+  for (P in 2:3) {
+    dat <- list(J = 6, P = P, ps = ds$stats, vd = .cj_vdata(d$ratings))
+    par <- c(stats::rnorm(.cj_ncoord(6, P)), 1.5, log(1.8), log(c(1.2, 0.4, 0.7, 0.6)))
+    expect_lt(fd_check(dat, par), 1e-5)
+  }
+  V <- d$ratings
+  V[c(3, 70, 150, 200, 260)] <- NA
+  dat <- list(J = 6, P = 2, ps = ds$stats, vd = .cj_vdata(V))
+  par <- c(stats::rnorm(.cj_ncoord(6, 2)), 1.5, log(1.8), log(c(1.2, 0.4, 0.7, 0.6)), stats::rnorm(6))
+  expect_lt(fd_check(dat, par), 1e-5)
+})
