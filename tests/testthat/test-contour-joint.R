@@ -1,0 +1,133 @@
+# 等高線マップモデルの同時推定 contour_joint_mds() のテスト ------------------------------
+
+# 小さな仮想データ(6 か所・60 人・全員が全部の対に答える) ----------------------------------
+cj_data <- function(J = 6, N = 60, sig_xi = 0.8, seed = 11) {
+  set.seed(seed)
+  tau <- matrix(stats::rnorm(J * 2), J, 2)
+  delta <- as.matrix(stats::dist(tau))
+  pr <- t(utils::combn(J, 2))
+  mu <- 2 + 2 * delta[pr] + stats::rnorm(nrow(pr), 0, 0.3)
+  dissim <- do.call(rbind, lapply(seq_len(N), function(i) {
+    data.frame(person = i, object1 = LETTERS[pr[, 1]], object2 = LETTERS[pr[, 2]],
+               value = mu + stats::rnorm(nrow(pr)))
+  }))
+  Omega <- 1 / (1 + delta^2)
+  V <- matrix(stats::rnorm(J), N, J, byrow = TRUE) +
+    matrix(stats::rnorm(N * J, 0, sig_xi), N, J) %*% Omega +
+    matrix(stats::rnorm(N * J, 0, 0.5), N, J)
+  colnames(V) <- LETTERS[seq_len(J)]
+  return(list(dissim = dissim, ratings = V, tau = tau))
+}
+
+test_that("contour_joint_mds returns a normalized configuration and the test of sigma_xi = 0", {
+  d <- cj_data()
+  fit <- contour_joint_mds(d$dissim, d$ratings, nrandom = 1)
+  expect_s3_class(fit, c("mdspace_contour_joint", "mdspace"))
+  expect_equal(dim(fit$conf), c(6L, 2L))
+  expect_equal(rownames(fit$conf), LETTERS[1:6])
+  expect_equal(unname(colMeans(fit$conf)), c(0, 0), tolerance = 1e-8)
+  expect_equal(mean(rowSums(fit$conf^2)), 1, tolerance = 1e-8)
+  expect_gte(fit$loglik, fit$loglik0)
+  expect_true(fit$test[["p_value"]] >= 0 && fit$test[["p_value"]] <= 1)
+  expect_true(fit$beta > 0)
+  expect_named(fit$sd, c("sigma", "sigma_mu", "sigma_xi", "sigma_eps"))
+  expect_named(fit$se, c("alpha", "beta", "sigma", "sigma_mu", "sigma_xi", "sigma_eps"))
+  # 評価に欠測がなければ eta は列平均
+  expect_equal(unname(fit$eta), unname(colMeans(d$ratings)))
+  # 地図はよく戻る
+  expect_gt(cor(as.vector(stats::dist(fit$conf)), as.vector(stats::dist(d$tau))), 0.9)
+})
+
+test_that("contour_joint_mds does not depend on the order of the objects", {
+  d <- cj_data()
+  fit1 <- contour_joint_mds(d$dissim, d$ratings, nrandom = 1, hessian = FALSE)
+  perm <- c(4, 2, 6, 1, 5, 3)
+  fit2 <- contour_joint_mds(d$dissim, d$ratings[, perm], nrandom = 1, hessian = FALSE)
+  expect_equal(fit1$loglik, fit2$loglik, tolerance = 1e-5)
+  expect_equal(as.matrix(stats::dist(fit1$conf))[LETTERS[1:6], LETTERS[1:6]],
+               as.matrix(stats::dist(fit2$conf))[LETTERS[1:6], LETTERS[1:6]], tolerance = 1e-3)
+})
+
+test_that("similarities, object numbers and unnamed columns give the same fit", {
+  d <- cj_data()
+  fit1 <- contour_joint_mds(d$dissim, d$ratings, nrandom = 1, hessian = FALSE)
+  # 類似度: 一定の数から引いた値は反転すると定数のずれだけになる(alpha が吸収)
+  ds <- d$dissim
+  ds$value <- 20 - ds$value
+  fit2 <- contour_joint_mds(ds, d$ratings, type = "similarity", nrandom = 1, hessian = FALSE)
+  expect_equal(fit1$loglik, fit2$loglik, tolerance = 1e-5)
+  # 対象を番号で
+  dn <- d$dissim
+  dn$object1 <- match(dn$object1, LETTERS)
+  dn$object2 <- match(dn$object2, LETTERS)
+  Vn <- unname(d$ratings)
+  fit3 <- contour_joint_mds(dn, Vn, nrandom = 1, hessian = FALSE)
+  expect_equal(fit1$loglik, fit3$loglik, tolerance = 1e-5)
+  # 列の名前が違っていても先頭の 4 列を使う
+  names(ds) <- c("id", "a", "b", "s")
+  ds$s <- d$dissim$value
+  fit4 <- contour_joint_mds(ds, d$ratings, nrandom = 1, hessian = FALSE)
+  expect_equal(fit1$loglik, fit4$loglik, tolerance = 1e-5)
+})
+
+test_that("the likelihood with missing evaluations agrees with the profile likelihood", {
+  d <- cj_data()
+  fit <- contour_joint_mds(d$dissim, d$ratings, nrandom = 1, hessian = FALSE)
+  # 欠測を扱う形(eta も母数)で，同じ母数と列平均の eta を入れると同じ尤度になる
+  ds <- .cj_dissim(d$dissim, LETTERS[1:6], "dissimilarity")
+  dat_p <- list(J = 6, P = 2, ps = ds$stats, vd = .cj_vdata(d$ratings))
+  vd_f <- .cj_vdata(d$ratings)
+  vd_f$free_eta <- TRUE
+  vd_f$groups <- list(list(o = 1:6, Y = d$ratings))
+  dat_f <- list(J = 6, P = 2, ps = ds$stats, vd = vd_f)
+  u <- .cj_start(fit$conf, ds$stats, dat_p)
+  par <- c(u, log(c(1, 0.3, 0.5, 0.5)))
+  expect_equal(.cj_negll(par, dat_p), .cj_negll(c(par, colMeans(d$ratings)), dat_f))
+  # 欠測があっても推定できる
+  V <- d$ratings
+  V[c(3, 70, 150, 200)] <- NA
+  fit2 <- contour_joint_mds(d$dissim, V, nrandom = 1, hessian = FALSE)
+  expect_true(is.finite(fit2$loglik))
+  expect_length(fit2$eta, 6)
+})
+
+test_that("contour_joint_mds works in three dimensions", {
+  d <- cj_data()
+  fit <- contour_joint_mds(d$dissim, d$ratings, ndim = 3, nrandom = 0, hessian = FALSE)
+  expect_equal(dim(fit$conf), c(6L, 3L))
+  expect_equal(mean(rowSums(fit$conf^2)), 1, tolerance = 1e-8)
+  expect_equal(.cj_ncoord(6, 3), 2 + 3 * 3)
+})
+
+test_that("contour_joint_mds stops on bad input", {
+  d <- cj_data()
+  expect_error(contour_joint_mds(d$dissim, d$ratings, ndim = 1), "ndim")
+  bad <- d$dissim
+  bad$object1[1] <- "Z"
+  expect_error(contour_joint_mds(bad, d$ratings), "not found")
+  self <- d$dissim
+  self$object2[1] <- self$object1[1]
+  expect_error(contour_joint_mds(self, d$ratings), "itself")
+  absent <- d$dissim[d$dissim$object1 != "F" & d$dissim$object2 != "F", ]
+  expect_error(contour_joint_mds(absent, d$ratings), "No dissimilarity")
+  V <- d$ratings
+  V[1, ] <- NA
+  expect_error(contour_joint_mds(d$dissim, V), "at least one observed")
+  expect_error(contour_joint_mds(d$dissim[, 1:3], d$ratings), "data frame")
+})
+
+test_that("print, summary and plot work for contour_joint_mds", {
+  d <- cj_data()
+  fit <- contour_joint_mds(d$dissim, d$ratings, nrandom = 0)
+  expect_output(print(fit), "Test of sigma_xi = 0")
+  s <- summary(fit)
+  expect_named(s$extra, c("Parameters (SE from the Hessian; NA when it is singular)",
+                          "Valences (eta)", "Test of sigma_xi = 0"))
+  expect_output(print(s), "Valences")
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  g <- plot(fit)
+  expect_equal(dim(g$z), c(101L, 101L))
+  g2 <- plot(fit, type = "persp")
+  expect_equal(dim(g2$z), c(41L, 41L))
+})

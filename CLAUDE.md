@@ -15,7 +15,7 @@ MDS (多次元尺度構成法) の各種アルゴリズム実装 + Shiny GUI パ
 - **1 次元は推定しない**(先生 11/28・MDS は布置を平面以上に描く): `circle_rank_map()`・`ellipse_rank_map()` は `ndim` が 2 以上でないと止まる(パッケージの `circle_mds`・`ellipse_mds` はまだ 1 次元を許す)
 - **どの行列にも観測のない対象・観測のないソースは止める**(先生 11/28): 内部関数 `.stop_if_absent()`(`R/missing.R`)を `circle_mds`(一相二元・二相三元)・`ellipse_mds`・`vonmises_mds` の入口で呼ぶ。あるソースにだけいない対象は他のソースから決まるので止めない。テストは `test-missing.R`
 - **楕円版の順位尤度の MAP `ellipse_rank_map()` を develop/ に試作**(`develop/ellipse_rank_map.R`): `ellipse_rank_std.stan` と同じ対数事後密度を解析的な勾配の BFGS で。`model` で楕円・円・等面積・対称。Stan と lp 1e-6 で一致，楕円・等面積では6例中5例で Stan の一つの出発点より高い山に届く＝楕円の形は山が多く出発点を増やすことが要る。ほぼ同じ高さで布置の違う山もある(`develop/20261128_ellipse_rank_map_check.R`)
-- **等高線マップモデル `contour_mds()` を実装・テスト済み**(11/28): V(P) = Σ v_j/(1+d²)，布置はそのまま(`normalize = TRUE` で平均二乗距離 1)，IDW は入れない。ずれ(評定 − 高さ)を返し，plot は等高線図と誘因価曲面。**確率モデル化(ガウス過程・Moran の I・SAR)は研究プロジェクト A7 に格上げ**(11/28・先生)＝設計メモ・文献メモ・試作のコードは `~/Dropbox/02_研究/等高線マップモデル/` へ移した。mdspace に残るのはパッケージ関数とテストだけ
+- **等高線マップモデル `contour_mds()` を実装・テスト済み**(11/28): V(P) = Σ v_j/(1+d²)，布置はそのまま(`normalize = TRUE` で平均二乗距離 1)，IDW は入れない。ずれ(評定 − 高さ)を返し，plot は等高線図と誘因価曲面。**確率モデル化(ガウス過程・Moran の I・SAR)は研究プロジェクト A7 に格上げ**(11/28・先生)＝設計メモ・文献メモ・試作のコードは `~/Dropbox/02_研究/等高線マップモデル/` へ移した。mdspace に残るのはパッケージ関数とテストだけ。**同時推定の `contour_joint_mds()` を実装・テスト済み**(11/29・先生の形のモデル＝類似度は alpha + beta delta を平均とする階層・評価の共分散 sigma_xi² ΩΩ + sigma_eps² I・座標は平均二乗距離 1・sigma_xi = 0 の尤度比検定は混合 chi2・評価の欠測はパタンごと・2 次元以上・A7 の `code/contour_abelson.R` と対数尤度が一致)
 - 次: 楕円版の MAP の sigma の偏り(MCMC と比べる＝秘書セッションへ申し出る)・出発点の数・実データで当てはめ直し。Stan 版の発散は adapt_delta 0.99 で消える(放置)。ordered_logistic 版。RTMB 版
 - 照合の基準: 岡太・今泉の公式 Shiny nASYMS(https://nasyms.shinyapps.io/nASYMS/ ・マニュアルは `develop/references/nASYMS/`)と書籍 Okada & Imaizumi (2024) の表1.19・1.14
 
@@ -81,6 +81,7 @@ MDS (多次元尺度構成法) の各種アルゴリズム実装 + Shiny GUI パ
 | circle_mds(list) | 二相三元の円モデル(行列のリストを渡す) | Okada & Imaizumi (1997) | 実装済み(2026-11-17・nASYMS と照合・縦横比の上限 kappa) |
 | vonmises_mds() | フォンミーゼスモデル(AMISESCAL) | 荘島 (2011, 2012) | 実装済み(2026-11-18・base R の MAP・テストは 11/20。Stan 版は develop/) |
 | contour_mds() | 等高線マップモデル | Abelson (1954-55); 小杉・藤原 (2004) | 実装済み(2026-11-28・千野版と照合) |
+| contour_joint_mds() | 等高線マップモデルの同時推定(類似度と評価から布置と誘引価を周辺最尤法で・A7) | Abelson (1954-55); Messick & Abelson (1956); Self & Liang (1987) | 実装済み(2026-11-29・A7 の推定の関数と対数尤度が一致) |
 
 ### Shiny連携（外部パッケージ経由）
 
