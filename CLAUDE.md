@@ -5,7 +5,7 @@
 MDS (多次元尺度構成法) の各種アルゴリズム実装 + Shiny GUI パッケージ。
 科研費プロジェクト 24K06481 の成果物。CRAN公開を目指す。
 
-### 現在の状態（2026-11-28更新）
+### 現在の状態（2026-12-02更新）
 
 - 設計の正本は `develop/設計メモ_20261107.md`(既存 R
   でできること・骨組み・工程・nASYMS・asymmetry・GSTATIS・千野版との照合・欠測の決定)。二相三元の円モデルは
@@ -101,7 +101,9 @@ MDS (多次元尺度構成法) の各種アルゴリズム実装 + Shiny GUI パ
   delta を平均とする階層・評価の共分散 sigma_xi² ΩΩ + sigma_eps²
   I・座標は平均二乗距離 1・sigma_xi = 0 の尤度比検定は混合
   chi2・評価の欠測はパタンごと・2 次元以上・A7 の
-  `code/contour_abelson.R` と対数尤度が一致)
+  `code/contour_abelson.R` と対数尤度が一致)。**人ごとの切片
+  `intercept = TRUE`(sigma_kappa^2 11’)を足した(12/2・push 済み)**＝A7
+  の論文(誘因価場モデル)はこの形
 - 次: 楕円版の MAP の sigma の偏り(MCMC
   と比べる＝秘書セッションへ申し出る)・出発点の数・実データで当てはめ直し。Stan
   版の発散は adapt_delta 0.99 で消える(放置)。ordered_logistic 版。RTMB
