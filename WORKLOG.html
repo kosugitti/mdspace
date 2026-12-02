@@ -368,6 +368,13 @@
 <li>mdspace に残すもの: <code>R/contour_mds.R</code>・<code>tests/testthat/test-contour.R</code>・ヘルプ。以後の確率モデルの作業は A7 のフォルダで行う</li>
 <li>(同日夜)A7 側で座標の同時推定(先生の形・相互の影響が誤差の共分散に入る)と仮想データでの回復まで進んだ。記録は <code>~/Dropbox/02_研究/等高線マップモデル/WORKLOG.md</code>。mdspace 側の変更はない</li>
 </ul></div>
+<div class="section level2">
+<h2 id="id_2026-11-29-contour_joint_mds等高線マップモデルの同時推定">2026-11-29 contour_joint_mds()(等高線マップモデルの同時推定)<a class="anchor" aria-label="anchor" href="#id_2026-11-29-contour_joint_mds%E7%AD%89%E9%AB%98%E7%B7%9A%E3%83%9E%E3%83%83%E3%83%97%E3%83%A2%E3%83%87%E3%83%AB%E3%81%AE%E5%90%8C%E6%99%82%E6%8E%A8%E5%AE%9A"></a></h2>
+<ul><li>A7 の先生の形のモデル(類似度は alpha + beta delta を平均とする階層・評価の共分散 sigma_xi^2 ΩΩ + sigma_eps^2 I・座標は平均二乗距離 1)を <code>R/contour_joint_mds.R</code> に実装。sigma_xi = 0 の尤度比検定(混合 chi2)，評価の欠測はパタンごと，2 次元以上，plot は共通の場の等高線(contour_mds を呼ぶ)</li>
+<li>解析的な勾配(<code>.cj_grad</code>)で推定とヘシアン。有限差分と照合するテストつき(全 393 件通過)。A7 の推定のコードと対数尤度が一致</li>
+<li>コミット 2b07c76・03fce96(未 push)</li>
+<li>次: 順序版(dissim_scale・rating_scale)と純 R の NUTS(A7 で作って Stan と照合してから入れる)。モデルの経緯と検証は A7(<code>~/Dropbox/02_研究/等高線マップモデル/</code>)</li>
+</ul></div>
 </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -8,6 +8,9 @@
   : Decompose a square matrix into symmetric and skew-symmetric parts
 - [`circle_mds()`](https://kosugitti.github.io/mdspace/reference/circle_mds.md)
   : Nonmetric asymmetric MDS by the radius-distance (circle) model
+- [`contour_joint_mds()`](https://kosugitti.github.io/mdspace/reference/contour_joint_mds.md)
+  : Joint estimation of the configuration and the valences of a contour
+  map model
 - [`contour_mds()`](https://kosugitti.github.io/mdspace/reference/contour_mds.md)
   : Contour map model of valences on an MDS configuration
 - [`ellipse_mds()`](https://kosugitti.github.io/mdspace/reference/ellipse_mds.md)
@@ -27,6 +30,8 @@
   : Plot a radius-distance (circle) model solution
 - [`plot(`*`<mdspace_contour>`*`)`](https://kosugitti.github.io/mdspace/reference/plot.mdspace_contour.md)
   : Plot a contour map model
+- [`plot(`*`<mdspace_contour_joint>`*`)`](https://kosugitti.github.io/mdspace/reference/plot.mdspace_contour_joint.md)
+  : Plot a jointly estimated contour map model
 - [`plot(`*`<mdspace_ellipse>`*`)`](https://kosugitti.github.io/mdspace/reference/plot.mdspace_ellipse.md)
   : Plot an ellipse-distance or radius-distance model solution
 - [`plot(`*`<mdspace_gstatis>`*`)`](https://kosugitti.github.io/mdspace/reference/plot.mdspace_gstatis.md)

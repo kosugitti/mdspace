@@ -95,7 +95,13 @@ MDS (多次元尺度構成法) の各種アルゴリズム実装 + Shiny GUI パ
   I・SAR)は研究プロジェクト A7
   に格上げ**(11/28・先生)＝設計メモ・文献メモ・試作のコードは
   `~/Dropbox/02_研究/等高線マップモデル/` へ移した。mdspace
-  に残るのはパッケージ関数とテストだけ
+  に残るのはパッケージ関数とテストだけ。**同時推定の
+  [`contour_joint_mds()`](https://kosugitti.github.io/mdspace/reference/contour_joint_mds.md)
+  を実装・テスト済み**(11/29・先生の形のモデル＝類似度は alpha + beta
+  delta を平均とする階層・評価の共分散 sigma_xi² ΩΩ + sigma_eps²
+  I・座標は平均二乗距離 1・sigma_xi = 0 の尤度比検定は混合
+  chi2・評価の欠測はパタンごと・2 次元以上・A7 の
+  `code/contour_abelson.R` と対数尤度が一致)
 - 次: 楕円版の MAP の sigma の偏り(MCMC
   と比べる＝秘書セッションへ申し出る)・出発点の数・実データで当てはめ直し。Stan
   版の発散は adapt_delta 0.99 で消える(放置)。ordered_logistic 版。RTMB
@@ -173,6 +179,7 @@ MDS (多次元尺度構成法) の各種アルゴリズム実装 + Shiny GUI パ
 | circle_mds(list) | 二相三元の円モデル(行列のリストを渡す) | Okada & Imaizumi (1997) | 実装済み(2026-11-17・nASYMS と照合・縦横比の上限 kappa) |
 | vonmises_mds() | フォンミーゼスモデル(AMISESCAL) | 荘島 (2011, 2012) | 実装済み(2026-11-18・base R の MAP・テストは 11/20。Stan 版は develop/) |
 | contour_mds() | 等高線マップモデル | Abelson (1954-55); 小杉・藤原 (2004) | 実装済み(2026-11-28・千野版と照合) |
+| contour_joint_mds() | 等高線マップモデルの同時推定(類似度と評価から布置と誘引価を周辺最尤法で・A7) | Abelson (1954-55); Messick & Abelson (1956); Self & Liang (1987) | 実装済み(2026-11-29・A7 の推定の関数と対数尤度が一致) |
 
 ### Shiny連携（外部パッケージ経由）
 
