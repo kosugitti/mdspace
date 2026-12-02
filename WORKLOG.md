@@ -272,3 +272,7 @@
 - コミット 2b07c76・03fce96(未 push)
 - 次: 順序版(dissim_scale・rating_scale)と純 R の NUTS(A7 で作って Stan と照合してから入れる)。モデルの経緯と検証は A7(`~/Dropbox/02_研究/等高線マップモデル/`)
 
+
+## 2026-12-02 contour_joint_mds() の人ごとの切片
+- `intercept = TRUE` で評価の共分散を sigma_kappa^2 11' + sigma_xi^2 ΩΩ + sigma_eps^2 I に(A7 の誘因価場モデル)。帰無モデルも切片を残す。テストを追加(contour-joint は全件通過)。コミット a3605bc・push 済み
+- A7 の論文(誘因価場モデル・行動計量学)は考察まで書けた。記録は `~/Dropbox/02_研究/等高線マップモデル/WORKLOG.md`
