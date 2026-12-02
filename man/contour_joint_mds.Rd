@@ -9,6 +9,7 @@ contour_joint_mds(
   ratings,
   ndim = 2,
   type = c("dissimilarity", "similarity"),
+  intercept = FALSE,
   center = 0,
   nrandom = 5,
   maxit = 5000,
@@ -33,6 +34,10 @@ person and one column per object. Column names, if any, name the objects.
 \item{type}{\code{"dissimilarity"} (default) or \code{"similarity"}. Similarities
 are reversed as \code{max + min - x}.}
 
+\item{intercept}{Logical; add a random intercept for each person
+(\code{sigma_kappa}) to the evaluations. The default \code{FALSE} is the model
+without it.}
+
 \item{center}{Value subtracted from the evaluations so that 0 is neutral
 (used for the contour map; it does not change the fit).}
 
@@ -55,7 +60,7 @@ squared distance 1 from the centroid and rotated to principal axes.}
 \item{eta}{The valences (after subtracting \code{center}).}
 \item{alpha, beta}{The additive constant and the unit of the ratings.}
 \item{sd}{The standard deviations \code{sigma}, \code{sigma_mu}, \code{sigma_xi},
-\code{sigma_eps}.}
+\code{sigma_eps}, and with \code{intercept = TRUE} also \code{sigma_kappa}.}
 \item{omega, Sigma}{The weight matrix and the covariance matrix of the
 evaluations.}
 \item{fitted}{\verb{alpha + beta delta_jk} for the pairs (objects x
@@ -71,6 +76,7 @@ each start (the last is the start from the model without influence),
 which was best, and whether the optimizer reported convergence.}
 \item{npersons_d, npersons_v, nratings_d}{Numbers of persons and of
 dissimilarity ratings.}
+\item{intercept}{Whether person intercepts are in the model.}
 }
 \code{stress} is \code{NA} because the fit is by likelihood.
 }
@@ -101,6 +107,14 @@ mutual influence of the objects enters the covariance of the evaluations.
 With \code{eta} free, an influence placed in the mean (\verb{Omega eta}) could not be
 distinguished from a different \code{eta}, so it is not part of the model.
 
+With \code{intercept = TRUE}, a person's overall level of liking is added,
+\verb{v_ij = eta_j + kappa_i + sum_k omega_jk xi_ik + epsilon_ij} with
+\code{kappa_i ~ N(0, sigma_kappa)}, so that
+\verb{v_i ~ N(eta, sigma_kappa^2 11' + sigma_xi^2 Omega Omega + sigma_eps^2 I)}.
+Without it, a common shift of a person's evaluations can only be taken up
+by \code{sigma_xi}, because all the weights are positive. The model without
+mutual influence (\code{sigma_xi = 0}) keeps the intercepts.
+
 The same distances enter the dissimilarities as means and the evaluations
 as covariances, so the configuration is estimated from both. Persons in
 \code{dissim} and in \code{ratings} need not be the same people: given the
@@ -115,8 +129,9 @@ relative to the spread of the map, as in Abelson's model.
 \code{mu} and \code{xi} are integrated out analytically, so the likelihood is in
 closed form and is maximized by \code{\link[stats:optim]{stats::optim()}} (BFGS, with the analytic
 gradient) over the
-coordinates, \code{alpha}, \code{log(beta)} and the logarithms of the four standard
-deviations (marginal maximum likelihood). Without missing evaluations the
+coordinates, \code{alpha}, \code{log(beta)} and the logarithms of the four (five
+with \code{intercept = TRUE}) standard deviations (marginal maximum
+likelihood). Without missing evaluations the
 estimate of \code{eta} is the mean of each column of \code{ratings} (profile
 likelihood); with missing evaluations \code{eta} is estimated together with the
 other parameters, using the observed part of each person's vector. For

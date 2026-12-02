@@ -28,6 +28,14 @@
 #' With `eta` free, an influence placed in the mean (`Omega eta`) could not be
 #' distinguished from a different `eta`, so it is not part of the model.
 #'
+#' With `intercept = TRUE`, a person's overall level of liking is added,
+#' `v_ij = eta_j + kappa_i + sum_k omega_jk xi_ik + epsilon_ij` with
+#' `kappa_i ~ N(0, sigma_kappa)`, so that
+#' `v_i ~ N(eta, sigma_kappa^2 11' + sigma_xi^2 Omega Omega + sigma_eps^2 I)`.
+#' Without it, a common shift of a person's evaluations can only be taken up
+#' by `sigma_xi`, because all the weights are positive. The model without
+#' mutual influence (`sigma_xi = 0`) keeps the intercepts.
+#'
 #' The same distances enter the dissimilarities as means and the evaluations
 #' as covariances, so the configuration is estimated from both. Persons in
 #' `dissim` and in `ratings` need not be the same people: given the
@@ -42,8 +50,9 @@
 #' `mu` and `xi` are integrated out analytically, so the likelihood is in
 #' closed form and is maximized by [stats::optim()] (BFGS, with the analytic
 #' gradient) over the
-#' coordinates, `alpha`, `log(beta)` and the logarithms of the four standard
-#' deviations (marginal maximum likelihood). Without missing evaluations the
+#' coordinates, `alpha`, `log(beta)` and the logarithms of the four (five
+#' with `intercept = TRUE`) standard deviations (marginal maximum
+#' likelihood). Without missing evaluations the
 #' estimate of `eta` is the mean of each column of `ratings` (profile
 #' likelihood); with missing evaluations `eta` is estimated together with the
 #' other parameters, using the observed part of each person's vector. For
@@ -84,6 +93,9 @@
 #' @param ndim Number of dimensions (2 or more).
 #' @param type `"dissimilarity"` (default) or `"similarity"`. Similarities
 #'   are reversed as `max + min - x`.
+#' @param intercept Logical; add a random intercept for each person
+#'   (`sigma_kappa`) to the evaluations. The default `FALSE` is the model
+#'   without it.
 #' @param center Value subtracted from the evaluations so that 0 is neutral
 #'   (used for the contour map; it does not change the fit).
 #' @param nrandom Number of random starts in addition to the Torgerson
@@ -100,7 +112,7 @@
 #'     \item{eta}{The valences (after subtracting `center`).}
 #'     \item{alpha, beta}{The additive constant and the unit of the ratings.}
 #'     \item{sd}{The standard deviations `sigma`, `sigma_mu`, `sigma_xi`,
-#'       `sigma_eps`.}
+#'       `sigma_eps`, and with `intercept = TRUE` also `sigma_kappa`.}
 #'     \item{omega, Sigma}{The weight matrix and the covariance matrix of the
 #'       evaluations.}
 #'     \item{fitted}{`alpha + beta delta_jk` for the pairs (objects x
@@ -116,6 +128,7 @@
 #'       which was best, and whether the optimizer reported convergence.}
 #'     \item{npersons_d, npersons_v, nratings_d}{Numbers of persons and of
 #'       dissimilarity ratings.}
+#'     \item{intercept}{Whether person intercepts are in the model.}
 #'   }
 #'   `stress` is `NA` because the fit is by likelihood.
 #' @references
@@ -156,13 +169,16 @@
 #' plot(fit)
 #' @export
 contour_joint_mds <- function(dissim, ratings, ndim = 2,
-                              type = c("dissimilarity", "similarity"), center = 0,
+                              type = c("dissimilarity", "similarity"), intercept = FALSE, center = 0,
                               nrandom = 5, maxit = 5000, reltol = 1e-10,
                               hessian = TRUE, seed = 1) {
   cl <- match.call()
   type <- match.arg(type)
   if (!is.numeric(ndim) || length(ndim) != 1 || ndim < 2 || ndim != round(ndim)) {
     stop("`ndim` must be an integer of 2 or more.")
+  }
+  if (!is.logical(intercept) || length(intercept) != 1 || is.na(intercept)) {
+    stop("`intercept` must be TRUE or FALSE.")
   }
   if (!is.numeric(center) || length(center) != 1 || is.na(center)) {
     stop("`center` must be a single number.")
@@ -197,7 +213,7 @@ contour_joint_mds <- function(dissim, ratings, ndim = 2,
                  paste(lab[setdiff(seq_len(J), seen)], collapse = ", ")))
   }
   vd <- .cj_vdata(V)
-  dat <- list(J = J, P = P, ps = ps, vd = vd)
+  dat <- list(J = J, P = P, ps = ps, vd = vd, intercept = intercept)
 
   # 出発点: Torgerson 解と乱数の布置 --------------------------------------------------
   D <- matrix(NA_real_, J, J)
@@ -220,6 +236,11 @@ contour_joint_mds <- function(dissim, ratings, ndim = 2,
   sdv <- stats::sd(as.vector(V), na.rm = TRUE)
   sd0 <- log(c(stats::sd(ds$value) / 2, 0.5, sdv / 2, sdv / 2))
   eta0 <- colMeans(V, na.rm = TRUE)
+  if (intercept) {
+    # 切片の SD の出発点: 人ごとの評価の平均のばらつき(小さすぎないよう下限をつける)
+    spm <- stats::sd(rowMeans(V, na.rm = TRUE))
+    sd0 <- c(sd0, log(max(if (is.finite(spm)) spm else 0, sdv / 10)))
+  }
   inits <- lapply(starts, function(X) {
     c(.cj_start(X, ps, dat), sd0, if (vd$free_eta) eta0 else NULL)
   })
@@ -261,6 +282,9 @@ contour_joint_mds <- function(dissim, ratings, ndim = 2,
   omega <- 1 / (1 + delta^2)
   dimnames(omega) <- list(lab, lab)
   Sigma <- p$sd[["sigma_xi"]]^2 * tcrossprod(omega) + diag(p$sd[["sigma_eps"]]^2, J)
+  if (intercept) {
+    Sigma <- Sigma + p$sd[["sigma_kappa"]]^2
+  }
   dimnames(Sigma) <- list(lab, lab)
   fitted <- p$alpha + p$beta * delta
   diag(fitted) <- NA
@@ -281,7 +305,7 @@ contour_joint_mds <- function(dissim, ratings, ndim = 2,
                       se = se, starts = -vals, best_start = best_start,
                       converged = best$convergence == 0,
                       npersons_d = ds$npersons, npersons_v = nrow(V), nratings_d = length(ds$value),
-                      center = center, type = type)
+                      intercept = intercept, center = center, type = type)
   return(out)
 }
 
@@ -372,17 +396,35 @@ contour_joint_mds <- function(dissim, ratings, ndim = 2,
   return(X * sqrt(J / sum(X^2)))
 }
 
-# 母数の並び(内部): 座標，alpha，log beta，log sigma，log sigma_mu，log sigma_xi，log sigma_eps，(eta) -----------
+# 母数の並び(内部): 座標，alpha，log beta，log sigma，log sigma_mu，log sigma_xi，log sigma_eps，
+#   (切片ありなら log sigma_kappa)，(評価に欠測があれば eta) ------------------------------------------
+.cj_nsd <- function(dat) {
+  return(4L + isTRUE(dat$intercept))
+}
+
 .cj_unpack <- function(par, dat) {
   nc <- .cj_ncoord(dat$J, dat$P)
-  s <- exp(par[nc + 3:6])
+  ns <- .cj_nsd(dat)
+  s <- exp(par[nc + 2 + seq_len(ns)])
+  sd <- c(sigma = s[1], sigma_mu = s[2], sigma_xi = s[3], sigma_eps = s[4])
+  if (isTRUE(dat$intercept)) {
+    sd <- c(sd, sigma_kappa = s[5])
+  }
   out <- list(tau = .cj_coords(par[seq_len(nc)], dat$J, dat$P),
-              alpha = par[nc + 1], beta = exp(par[nc + 2]),
-              sd = c(sigma = s[1], sigma_mu = s[2], sigma_xi = s[3], sigma_eps = s[4]))
+              alpha = par[nc + 1], beta = exp(par[nc + 2]), sd = sd)
   if (dat$vd$free_eta) {
-    out$eta <- par[nc + 6 + seq_len(dat$J)]
+    out$eta <- par[nc + 2 + ns + seq_len(dat$J)]
   }
   return(out)
+}
+
+# 評価の共分散(内部): sigma_xi^2 Omega Omega + sigma_eps^2 I(+ sigma_kappa^2 11') ------------------
+.cj_vcov <- function(sg, OO, J) {
+  Sig <- sg[["sigma_xi"]]^2 * OO + diag(sg[["sigma_eps"]]^2, J)
+  if ("sigma_kappa" %in% names(sg)) {
+    Sig <- Sig + sg[["sigma_kappa"]]^2
+  }
+  return(Sig)
 }
 
 # 布置から出発点の母数を作る(内部) ------------------------------------------------------
@@ -429,9 +471,9 @@ contour_joint_mds <- function(dissim, ratings, ndim = 2,
   a <- sg[["sigma"]]^2 + n * sg[["sigma_mu"]]^2
   ll <- sum(-n / 2 * log(2 * pi) - (n - 1) * log(sg[["sigma"]]) - 0.5 * log(a) -
               ps$ssw[ok] / (2 * sg[["sigma"]]^2) - n * (ps$mean_d[ok] - m)^2 / (2 * a))
-  # 評価: v_i ~ N(eta, sigma_xi^2 Omega Omega + sigma_eps^2 I)(欠測のパタンごとに観測した部分だけ)
+  # 評価: v_i ~ N(eta, sigma_xi^2 Omega Omega + sigma_eps^2 I (+ sigma_kappa^2 11'))(欠測のパタンごとに観測した部分だけ)
   Omega <- 1 / (1 + delta^2)
-  Sig <- sg[["sigma_xi"]]^2 * tcrossprod(Omega) + diag(sg[["sigma_eps"]]^2, J)
+  Sig <- .cj_vcov(sg, tcrossprod(Omega), J)
   if (!all(is.finite(Sig)) || !is.finite(ll)) {
     return(1e10)                                         # 数値的に壊れた点(直線探索の行き過ぎ)
   }
@@ -484,7 +526,7 @@ contour_joint_mds <- function(dissim, ratings, ndim = 2,
   # 評価の側: d ll = tr(G d Sigma)。欠測のパタンごとに観測した部分の G を足し込む
   Omega <- 1 / (1 + delta^2)
   OO <- tcrossprod(Omega)
-  Sig <- sg[["sigma_xi"]]^2 * OO + diag(sg[["sigma_eps"]]^2, J)
+  Sig <- .cj_vcov(sg, OO, J)
   G <- matrix(0, J, J)
   g_eta <- numeric(J)
   for (gr in dat$vd$groups) {
@@ -502,6 +544,9 @@ contour_joint_mds <- function(dissim, ratings, ndim = 2,
     G[o, o] <- G[o, o] + (Si %*% S %*% Si - ng * Si) / 2
   }
   g <- c(g, lsxi = 2 * sg[["sigma_xi"]]^2 * sum(G * OO), lsep = 2 * sg[["sigma_eps"]]^2 * sum(diag(G)))
+  if (isTRUE(dat$intercept)) {
+    g <- c(g, lskap = 2 * sg[["sigma_kappa"]]^2 * sum(G))   # d Sigma / d sigma_kappa^2 = 11'
+  }
   A <- sg[["sigma_xi"]]^2 * (G %*% Omega + Omega %*% G)    # d ll / d Omega_jk(各成分を別々とみて)
   Gd <- Gd + 2 * A * (-2 * delta / (1 + delta^2)^2)        # omega_jk と omega_kj の両方が delta_jk に依る
   # delta -> tau
@@ -538,9 +583,10 @@ contour_joint_mds <- function(dissim, ratings, ndim = 2,
     return(NULL)
   }
   nc <- .cj_ncoord(dat$J, dat$P)
-  v <- sqrt(diag(V))[nc + 1:6]
+  k <- 2 + .cj_nsd(dat)
+  v <- sqrt(diag(V))[nc + seq_len(k)]
   est <- c(p$alpha, p$beta, p$sd)
-  se <- c(v[1], est[2:6] * v[2:6])                        # log の尺度からデルタ法
+  se <- c(v[1], est[2:k] * v[2:k])                        # log の尺度からデルタ法
   return(stats::setNames(se, c("alpha", "beta", names(p$sd))))
 }
 
@@ -552,6 +598,7 @@ print.mdspace_contour_joint <- function(x, digits = 4, ...) {
   cat("alpha:", format(round(x$alpha, digits), nsmall = digits),
       " beta:", format(round(x$beta, digits), nsmall = digits), "\n")
   cat("SD:", paste(names(x$sd), format(round(x$sd, digits), nsmall = digits), collapse = "  "), "\n")
+  cat("Person intercepts:", if (isTRUE(x$intercept)) "yes (sigma_kappa)" else "no", "\n")
   cat("Log likelihood:", format(round(x$loglik, 2), nsmall = 2), "\n")
   cat(sprintf("Test of sigma_xi = 0: LR = %.2f, p = %.4f (mixture 1/2 chi2_0 + 1/2 chi2_1)\n",
               x$test[["statistic"]], x$test[["p_value"]]))
