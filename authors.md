@@ -11,13 +11,13 @@ Source:
 [`DESCRIPTION`](https://github.com/kosugitti/mdspace/blob/main/DESCRIPTION)
 
 Kosugi K (2026). *mdspace: Multidimensional Scaling with Interactive
-Visualization*. R package version 0.0.1,
+Visualization*. R package version 0.3.0,
 <https://github.com/kosugitti/mdspace>.
 
     @Manual{,
       title = {mdspace: Multidimensional Scaling with Interactive Visualization},
       author = {Koji Kosugi},
       year = {2026},
-      note = {R package version 0.0.1},
+      note = {R package version 0.3.0},
       url = {https://github.com/kosugitti/mdspace},
     }
