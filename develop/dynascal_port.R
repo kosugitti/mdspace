@@ -401,7 +401,7 @@
 # ==== 2. 特異点の探索(STEP2V)：原版の動きをそのまま再現する照合用の版 ====
 # 原版は作業用の配列を呼び出しの間で共有し，前の中身を読む(下の不具合 2・3)．
 # 照合のため，その配列を環境 st に持たせて書き換えの順序ごと写す．
-# 公開する版では直す(.dyn_step2_fixed)．原版の不具合:
+# 公開する版では直す(下の 2' 節の .dyn_step2_fixed)．原版の不具合:
 #   1. ALGSUM は最初の鞍点で RETURN し，代数和を最後まで数えない
 #   2. 候補の組が空のとき DELCOO が前回の件数 JLAST を返し，古い解の一覧を使い回す
 #   3. 候補の組の番号 LH を CANNEW・ROTFLD が作業場所として上書きする
@@ -694,4 +694,144 @@
     jcls <- jcls + 1L; itrial <- itrial + 1L; ncanfh <- ncanf
     st$x1h[seq_len(ncanf)] <- st$x1[seq_len(ncanf)]; st$y1h[seq_len(ncanf)] <- st$y1[seq_len(ncanf)]
   }
+}
+
+# ==== 2'. 特異点の探索：原版の不具合を直した版(公開する形) ====
+# 直したところ(設計メモ 7 節の番号):
+#   1. 指数の代数和は円板の中の特異点を最後まで数える
+#   2. 候補の組は 60 個を 15 個ずつに分けた 4 組だけを順に試す(空の組は作らない)
+#   3. 組の番号は作業場所と分ける(上書きしない)
+#   4. 円周に沿った場の回転数は，場の向きの角度の変化を円周に沿って足し上げて求める
+#      (ブレント法で vx = 0 の根を探す方法をやめる．隣の点で角度が 90 度以上
+#       飛ぶときは刻みを細かくし直す)
+#   5. 行列式がほぼ 0 の特異点は型を「退化」とし，結果は出す(先生 12/6)．
+#      その指数は小さな円での回転数で数える(非退化の点の指数は det の符号)
+
+# 円周に沿った場の回転数(中心 (x0, y0)，半径 r)
+.dyn_winding <- function(sx, sy, x0, y0, r, n = 360L, nmax = 23040L) {
+  repeat {
+    th <- seq(0, 2 * pi, length.out = n + 1L)
+    px <- x0 + r * cos(th); py <- y0 + r * sin(th)
+    ang <- atan2(.dyn_spline_eval(sy, px, py), .dyn_spline_eval(sx, px, py))
+    d <- diff(ang)
+    d <- d - 2 * pi * round(d / (2 * pi))           # (-pi, pi] へ
+    if (max(abs(d)) < pi / 2 || n >= nmax) break
+    n <- n * 2L
+  }
+  as.integer(round(sum(d) / (2 * pi)))
+}
+
+# 特異点の型(PATSIN と同じ分け方．退化は "degenerate")
+.dyn_type <- function(d, tol = 1e-6) {
+  p <- .dyn_patsin(d)
+  c(SADDLE = "saddle", CENTER = "center", SINK = "stable_focus", INNODE = "stable_node",
+    INFOCUS = "stable_degenerate_node", SOURCE = "unstable_focus", OTNODE = "unstable_node",
+    OTFOCUS = "unstable_degenerate_node", "??" = "degenerate")[[p]]
+}
+
+# 2 次元ニュートン法(CANNEW と同じ止め方．枠の外・|det| < 1e-6・itmax で失敗)
+.dyn_newton <- function(sx, sy, x0, y0, R, eps, itmax) {
+  for (itr in seq_len(itmax)) {
+    if (!(abs(x0) < R && abs(y0) < R)) return(NULL)
+    d <- .dyn_partdr(sx, sy, x0, y0)
+    u <- d[["fx"]] * d[["gy"]] - d[["gx"]] * d[["fy"]]
+    if (abs(u) < 1e-6) return(NULL)
+    x1 <- x0 + (d[["fy"]] * d[["g"]] - d[["gy"]] * d[["f"]]) / u
+    y1 <- y0 + (d[["gx"]] * d[["f"]] - d[["fx"]] * d[["g"]]) / u
+    if (sqrt((x0 - x1)^2 + (y0 - y1)^2) < eps) return(c(x1, y1))
+    x0 <- x1; y0 <- y1
+  }
+  NULL
+}
+
+# 1 時点ぶんの特異点の探索(直した版)．座標は内部の尺度(円板の半径 R)
+.dyn_step2_fixed <- function(sx, sy, mesh, R, eps = 0.001, itmax = 200L,
+                             ncand = 60L, csize = 15L, det_tol = 1e-6) {
+  mx <- length(mesh); my <- length(mesh)
+  # 候補: |v| の小さい格子点 ncand 個を csize 個ずつの組に(同じ値は格子の番号の順)
+  fn <- sqrt(sx$fitted^2 + sy$fitted^2)
+  ord <- order(as.vector(t(fn)))[seq_len(min(ncand, mx * my))]
+  jj <- (ord - 1L) %/% my + 1L; kk <- (ord - 1L) %% my + 1L
+  cls <- (seq_along(ord) - 1L) %/% csize + 1L
+  nrot <- .dyn_winding(sx, sy, 0, 0, R)
+  h <- diff(mesh[1:2])
+  sol <- matrix(0, 0, 2); status <- "not_found"; ntrial <- 0L
+  for (k in seq_len(max(cls))) {
+    ntrial <- k
+    for (i in which(cls == k)) {
+      p <- .dyn_newton(sx, sy, mesh[jj[i]], mesh[kk[i]], R, eps, itmax)
+      if (is.null(p)) next
+      if (nrow(sol) && any(sqrt((sol[, 1] - p[1])^2 + (sol[, 2] - p[2])^2) <= eps)) next
+      sol <- rbind(sol, p)
+    }
+    if (!nrow(sol)) next
+    inside <- sqrt(rowSums(sol^2)) < R
+    if (!any(inside)) { if (nrot == 0L) { status <- "ok"; break } else next }
+    S <- sol[inside, , drop = FALSE]
+    D <- t(vapply(seq_len(nrow(S)), function(i) .dyn_partdr(sx, sy, S[i, 1], S[i, 2]), numeric(6)))
+    det <- D[, "fx"] * D[, "gy"] - D[, "fy"] * D[, "gx"]
+    idx <- as.integer(sign(det))
+    for (i in which(abs(det) < det_tol)) {          # 退化した点は小さな円の回転数で
+      dm <- if (nrow(S) > 1) min(sqrt(rowSums(sweep(S[-i, , drop = FALSE], 2, S[i, ])^2))) else Inf
+      idx[i] <- .dyn_winding(sx, sy, S[i, 1], S[i, 2], min(h / 2, dm / 2))
+    }
+    if (sum(idx) == nrot) { status <- "ok"; break }
+    status <- "mismatch"
+  }
+  if (!nrow(sol)) return(list(points = data.frame(x = numeric(0), y = numeric(0)),
+                               nrot = nrot, nalg = 0L, ntrial = ntrial, status = status))
+  D <- t(vapply(seq_len(nrow(sol)), function(i) .dyn_partdr(sx, sy, sol[i, 1], sol[i, 2]), numeric(6)))
+  det <- D[, "fx"] * D[, "gy"] - D[, "fy"] * D[, "gx"]
+  type <- vapply(seq_len(nrow(D)), function(i) .dyn_type(D[i, ], det_tol), "")
+  index <- as.integer(sign(det)); index[abs(det) < det_tol] <- NA
+  inside <- sqrt(rowSums(sol^2)) < R
+  for (i in which(abs(det) < det_tol)) {
+    dm <- if (nrow(sol) > 1) min(sqrt(rowSums(sweep(sol[-i, , drop = FALSE], 2, sol[i, ])^2))) else Inf
+    index[i] <- .dyn_winding(sx, sy, sol[i, 1], sol[i, 2], min(h / 2, dm / 2))
+  }
+  pts <- data.frame(x = sol[, 1], y = sol[, 2], type = type, index = index, inside = inside,
+                    dfx_dx = D[, "fx"], dfx_dy = D[, "fy"], dfy_dx = D[, "gx"], dfy_dy = D[, "gy"],
+                    trace = D[, "fx"] + D[, "gy"], det = det, row.names = NULL)
+  list(points = pts, nrot = nrot, nalg = sum(index[inside]), ntrial = ntrial, status = status)
+}
+
+# ==== 規格化と通しの流れ(直した版) ====
+# 全時点・全員の重心を原点に，原点からの距離の二乗平均の平方根を 1 に(全時点で共通の係数)
+.dyn_normalize <- function(conf) {
+  X <- do.call(rbind, conf)
+  g <- colMeans(X)
+  c0 <- sqrt(mean(rowSums(sweep(X, 2, g)^2)))
+  list(conf = lapply(conf, function(Z) sweep(Z, 2, g) / c0), center = g, scale = c0)
+}
+
+# conf: 時点ごとの N x 2 行列のリスト，tt: 時点の値
+# radius: 特異点を探す円板の半径(規格化した座標．既定は全時点で最も遠い点)
+# 内部では円板の半径が 8(原版の既定の XRUE)になるよう写して原版の定数を効かせる
+.dyn_fit <- function(conf, tt, procrustes = TRUE, shift = TRUE, dilation = FALSE,
+                     moving = FALSE, knots = 4, mesh = 20, knots_xy = 6, kdiff = 1L,
+                     radius = NULL, errc = c(1, 1), errp = c(1, 1)) {
+  pre <- conf
+  if (procrustes) pre <- .dyn_procrustes(pre, shift = shift, dilation = dilation)
+  if (moving) pre <- .dyn_moving_average(pre, tt)
+  nz <- .dyn_normalize(pre)
+  ts <- .dyn_time_spline(nz$conf, tt, knots = knots, degree = 3)
+  M <- length(tt)
+  if (is.null(radius)) radius <- max(sqrt(ts$pos[, 1, ]^2 + ts$pos[, 2, ]^2))
+  R <- 8; s <- R / radius
+  grid <- seq(-R, R, length.out = mesh)
+  out <- vector("list", M)
+  for (l in seq_len(M)) {
+    px <- ts$pos[, 1, l] * s; py <- ts$pos[, 2, l] * s
+    gx <- .dyn_tripck(px, py, ts$vel[, 1, l] * s, kdiff, -R, -R, R, R, mesh, mesh)
+    gy <- .dyn_tripck(px, py, ts$vel[, 2, l] * s, kdiff, -R, -R, R, R, mesh, mesh, tri = gx$tri)
+    sx <- .dyn_grid_spline(gx$P, gx$IDOM, grid, grid, -R, R, knots_xy, knots_xy, 3, errc, errp)
+    sy <- .dyn_grid_spline(gy$P, gy$IDOM, grid, grid, -R, R, knots_xy, knots_xy, 3, errc, errp)
+    r2 <- .dyn_step2_fixed(sx, sy, grid, R)
+    p <- r2$points
+    p$x <- p$x / s; p$y <- p$y / s                  # 規格化した座標へ戻す(ヤコビアンは位置と速度を同じ尺度にしたので不変)
+    out[[l]] <- list(time = tt[l], points = p, nrot = r2$nrot, nalg = r2$nalg,
+                     ntrial = r2$ntrial, status = r2$status, sx = sx, sy = sy)
+  }
+  list(conf = nz$conf, pos = ts$pos, vel = ts$vel, aic = ts$aic, tt = tt,
+       center = nz$center, scale = nz$scale, radius = radius, internal = s, steps = out)
 }
