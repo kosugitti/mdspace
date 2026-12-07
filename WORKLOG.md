@@ -298,4 +298,5 @@
 - 千野先生のフォルダの照合: DYNSYSM.F は一つ前の版(計算の違いは FNDCAN の 1 行だけ)，TOBTUNE.F は Tobler の格子補間で DYNASCAL から呼ばれない，Maple は勉強用で DYNASCAL の試験の方程式 2 だけが関係(設計メモ 1 節)
 - R/: `dynascal_internal.R`・`dynascal_trajectory.R`(原版 TRAJEC・TRAJSS・RKM4RD)・`dynascal_mds.R`(本体・print・summary・plot)。DESCRIPTION の Imports に splines。テスト `test-dynascal.R`，test-methods のクラス一覧に追加。全 455 件通過・check_man も問題なし
 - 先生に B スプラインの当て方(節点・基底・計画行列・微分・テンソル積)を説明した
-- 次: push(先生の了承待ち)，実データでの事例(本の第 11 章の候補)，節点の数の感度の見せ方
+- コミット fd08595 まで origin へ push 済み(先生の了承・原版のソースが入っていないことを確認)
+- 次: 実データでの事例(本の第 11 章の候補＝都道府県間の人口移動など)，節点の数の感度の見せ方。A7 と組み合わせたベクトル場の確率版は今後の研究課題(パッケージには入れない)
