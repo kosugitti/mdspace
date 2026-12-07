@@ -120,7 +120,8 @@ MDS (多次元尺度構成法) の各種アルゴリズム実装 + Shiny GUI パ
   と組み合わせる確率版は今後の研究課題)。R/ は
   `dynascal_internal.R`(計算)・`dynascal_trajectory.R`(軌道
   RKM4RD)・`dynascal_mds.R`(本体と S3)。DESCRIPTION の Imports に
-  splines を足した
+  splines を足した。push 済み(fd08595)。次=実データの事例(本の第 11
+  章)・節点の数の感度の見せ方
 - 次: 楕円版の MAP の sigma の偏り(MCMC
   と比べる＝秘書セッションへ申し出る)・出発点の数・実データで当てはめ直し。Stan
   版の発散は adapt_delta 0.99 で消える(放置)。ordered_logistic 版。RTMB
