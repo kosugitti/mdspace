@@ -18,7 +18,7 @@ source("develop/dynascal_fortran/make_input.R")      # 人工データ(make_spir
 )
 
 # f: .dyn_fit() の結果，l: 時点の番号，ngrid: 場の矢印を描く格子の細かさ
-plot_dynascal_time <- function(f, l, ngrid = 15) {
+plot_dynascal_time <- function(f, l, ngrid = 15, labels = FALSE) {
   st <- f$steps[[l]]; r <- f$radius; s <- f$internal
   lim <- c(-r, r) * 1.05
   plot(NA, xlim = lim, ylim = lim, asp = 1, xlab = "", ylab = "",
@@ -38,7 +38,8 @@ plot_dynascal_time <- function(f, l, ngrid = 15) {
   px <- f$pos[, 1, l]; py <- f$pos[, 2, l]
   k <- 0.25 * r / max(sqrt(f$vel[, 1, ]^2 + f$vel[, 2, ]^2))   # 全時点でいちばん速い人を半径の 1/4 に
   arrows(px, py, px + k * f$vel[, 1, l], py + k * f$vel[, 2, l], length = 0.04, col = "blue", lwd = 1.5)
-  points(px, py, pch = 20, col = "blue")
+  if (labels) text(px, py, seq_along(px), col = "blue", cex = 0.8, font = 2)
+  else points(px, py, pch = 20, col = "blue")
   # 特異点
   p <- st$points
   if (nrow(p)) {
@@ -48,12 +49,13 @@ plot_dynascal_time <- function(f, l, ngrid = 15) {
   invisible(NULL)
 }
 
-plot_dynascal <- function(f, ngrid = 15) {
-  M <- length(f$steps)
+# which: 描く時点の番号(既定は全部)，labels: 人を番号で描く
+plot_dynascal <- function(f, ngrid = 15, which = seq_along(f$steps), labels = FALSE) {
+  M <- length(which)
   nc <- ceiling(sqrt(M + 1)); nr <- ceiling((M + 1) / nc)
   op <- par(mfrow = c(nr, nc), mar = c(2, 2, 2.5, 1))
   on.exit(par(op))
-  for (l in seq_len(M)) plot_dynascal_time(f, l, ngrid)
+  for (l in which) plot_dynascal_time(f, l, ngrid, labels)
   plot.new()                                           # 最後のコマに凡例
   legend("center", legend = .demo_sym$type, pch = .demo_sym$pch, col = .demo_sym$col,
          pt.cex = 1.5, pt.lwd = 2, bty = "n", cex = 0.9)
@@ -101,3 +103,24 @@ compare_fits <- function(a, b) {
   }))
 }
 compare_fits(fit_du, fit_du100)
+
+# ==== 例 4: Newcomb の友愛会のデータ(Year 2・17 人・15 週) ====
+# Chino & Nakagawa (1990) の適用例と同じデータ(週 0〜15・週 9 は欠け)．
+# 各人が他の 16 人を好きな順に 1〜16 と順位づけた行列(行が評定する人)．
+# 論文は週ごとに SSA2(Guttman, 1968)を当てて布置を得てから DYNASCAL を当てた．
+# ここでは代わりに，順位を対称にした (A + A')/2 に非計量 MDS(MASS::isoMDS)を当てる
+# (SSA2 も isoMDS も向きは決まらないので，DYNASCAL のプロクラステスでそろえる)．
+# 論文の図 5〜7 は週 0・1・15 の場
+newcomb_dir <- "~/Dropbox/Labo/Study：学会発表/日本心理学会/JPA2023TWS_NetworkModeling/Newcomb_Fraternity"
+nc_week <- c(0:8, 10:15)
+nc_rank <- lapply(1:15, function(w)
+  as.matrix(read.csv(file.path(newcomb_dir, sprintf("newfrat%02d.csv", w)), header = FALSE)[, -1]))
+nc_mds <- lapply(nc_rank, function(A) MASS::isoMDS((A + t(A)) / 2, k = 2, trace = FALSE))
+sapply(nc_mds, function(m) m$stress)                  # 週ごとの stress(%)
+fit_nc <- .dyn_fit(lapply(nc_mds, function(m) m$points), nc_week,
+                   procrustes = TRUE, shift = TRUE)
+plot_dynascal(fit_nc, which = c(1, 2, 15), labels = TRUE)   # 論文の図 5〜7 にあたる週
+plot_dynascal(fit_nc, labels = TRUE)                         # 全 15 週
+tab_nc <- table_dynascal(fit_nc)
+tab_nc
+
