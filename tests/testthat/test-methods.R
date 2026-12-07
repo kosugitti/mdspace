@@ -20,7 +20,7 @@ with_null_device <- function(code) {
 
 test_that("every mdspace class has print, summary and plot methods", {
   classes <- c("mdspace", "mdspace_hfm", "mdspace_gstatis", "mdspace_circle",
-               "mdspace_ellipse", "mdspace_vonmises", "mdspace_asym")
+               "mdspace_ellipse", "mdspace_vonmises", "mdspace_asym", "mdspace_dynascal")
   ns <- asNamespace("mdspace")
   for (cl in classes) {
     for (generic in c("print", "summary", "plot")) {

@@ -290,3 +290,12 @@
 - 原版の不具合 4 つ(ALGSUM が最初の鞍点で止まる・空の候補の組で古い解を使い回す・組の番号 LH を作業場所に上書き・円周の最後の区間が逆向きで DX(42) を読む)と，退化した特異点が 1 つでもあると時点まるごと出ない点を設計メモ 7 節に記録
 - コミット 4a929fc(develop/ のみ・未 push。ffa1959 も未 push)
 - 次: 先生の判断待ち 2 点(退化した特異点は「退化」と記して結果を出すか・データの座標のまま推定するか)→ 不具合を直した `.dyn_step2_fixed`→ 軌道(RKM4RD・鞍点からの分離線)→ `dynascal_mds()` と S3 メソッド・テスト・roxygen。直した形ができてから push
+
+## 2026-12-07 DYNASCAL: 直した版・規格化・パッケージ関数 dynascal_mds()
+- 決定(先生): 退化した特異点は「退化」と記して結果を出す／座標は全時点で共通の係数で RMS = 1 に規格化(原版は作図装置の紙の cm で推定していた)／入力は布置のリスト(MDS は中で当てない)／DYNASCAL は千野先生の方法として原版どおり(不確かさ・人ごとの違いは足さない。A7 と組み合わせる確率版は今後の研究課題)
+- develop/: `.dyn_step2_fixed`(不具合 1〜4 を直し回転数は角度の足し上げ)・`.dyn_normalize`・`.dyn_fit`，確かめ `20261207_dynascal_fixed_check.R`(原版の場で同じ特異点・らせんのヤコビアンが真値・尺度によらない)，目で見るデモ `20261207_dynascal_demo.R`(らせん・Duffing・Newcomb の Year 2)
+- Newcomb のデータは `Labo/Study：学会発表/日本心理学会/JPA2023TWS_NetworkModeling/Newcomb_Fraternity/`(newfrat01〜15 = Year 2 の 15 週)。isoMDS の布置では論文の図 5〜7 より特異点がずっと多く，論文の再現には当時の布置(Chino 1984b)が要る(見つかっていない)
+- 千野先生のフォルダの照合: DYNSYSM.F は一つ前の版(計算の違いは FNDCAN の 1 行だけ)，TOBTUNE.F は Tobler の格子補間で DYNASCAL から呼ばれない，Maple は勉強用で DYNASCAL の試験の方程式 2 だけが関係(設計メモ 1 節)
+- R/: `dynascal_internal.R`・`dynascal_trajectory.R`(原版 TRAJEC・TRAJSS・RKM4RD)・`dynascal_mds.R`(本体・print・summary・plot)。DESCRIPTION の Imports に splines。テスト `test-dynascal.R`，test-methods のクラス一覧に追加。全 455 件通過・check_man も問題なし
+- 先生に B スプラインの当て方(節点・基底・計画行列・微分・テンソル積)を説明した
+- 次: push(先生の了承待ち)，実データでの事例(本の第 11 章の候補)，節点の数の感度の見せ方
