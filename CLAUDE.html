@@ -37,8 +37,10 @@
 <h2 id="概要">概要<a class="anchor" aria-label="anchor" href="#%E6%A6%82%E8%A6%81"></a></h2>
 <p>MDS (多次元尺度構成法) の各種アルゴリズム実装 + Shiny GUI パッケージ。 科研費プロジェクト 24K06481 の成果物。CRAN公開を目指す。</p>
 <div class="section level3">
-<h3 id="現在の状態2026-12-02更新">現在の状態（2026-12-02更新）<a class="anchor" aria-label="anchor" href="#%E7%8F%BE%E5%9C%A8%E3%81%AE%E7%8A%B6%E6%85%8B2026-12-02%E6%9B%B4%E6%96%B0"></a></h3>
-<ul><li>設計の正本は <code>develop/設計メモ_20261107.md</code>(既存 R でできること・骨組み・工程・nASYMS・asymmetry・GSTATIS・千野版との照合・欠測の決定)。二相三元の円モデルは <code>develop/設計メモ_二相三元円モデル_20261117.md</code>，フォンミーゼスモデルは <code>develop/設計メモ_フォンミーゼスモデル_20261118.md</code>，楕円モデルは <code>develop/設計メモ_楕円モデル_20261119.md</code>
+<h3 id="現在の状態2026-12-07更新">現在の状態（2026-12-07更新）<a class="anchor" aria-label="anchor" href="#%E7%8F%BE%E5%9C%A8%E3%81%AE%E7%8A%B6%E6%85%8B2026-12-07%E6%9B%B4%E6%96%B0"></a></h3>
+<ul><li>
+<strong>版 0.3.0(タグ v0.3.0・push 済み)＝A7 の論文(行動計量学へ 12/4 投稿)が参照する版</strong>。次のセッションからはパッケージ開発に戻り，次のモデルの実装に入る(どれからかは先生と決める)</li>
+<li>設計の正本は <code>develop/設計メモ_20261107.md</code>(既存 R でできること・骨組み・工程・nASYMS・asymmetry・GSTATIS・千野版との照合・欠測の決定)。二相三元の円モデルは <code>develop/設計メモ_二相三元円モデル_20261117.md</code>，フォンミーゼスモデルは <code>develop/設計メモ_フォンミーゼスモデル_20261118.md</code>，楕円モデルは <code>develop/設計メモ_楕円モデル_20261119.md</code>
 </li>
 <li>決定: 古典的MDS・Kruskal は<strong>先生が自分で書く</strong>(勉強のため・Claude は作らない)，楕円は1関数 <code><a href="reference/ellipse_mds.html">ellipse_mds()</a></code> で引数切り替え，<strong>二相三元の円モデルは <code><a href="reference/circle_mds.html">circle_mds()</a></code> に統合</strong>(行列のリストを渡す)，CRAN は非対称系がそろってから検討，スライドベクトル・ASYMSCAL(Young 型)は asymmetry を包む。<strong>フォンミーゼスモデルはベイズ(Stan)版が本命，パッケージには Stan を入れず base R の事後モード(MAP)で入れる</strong>。テキスト用に RTMB 版のコードも develop/ に置く</li>
 <li>
@@ -60,6 +62,8 @@
 <strong>楕円版の順位尤度の MAP <code>ellipse_rank_map()</code> を develop/ に試作</strong>(<code>develop/ellipse_rank_map.R</code>): <code>ellipse_rank_std.stan</code> と同じ対数事後密度を解析的な勾配の BFGS で。<code>model</code> で楕円・円・等面積・対称。Stan と lp 1e-6 で一致，楕円・等面積では6例中5例で Stan の一つの出発点より高い山に届く＝楕円の形は山が多く出発点を増やすことが要る。ほぼ同じ高さで布置の違う山もある(<code>develop/20261128_ellipse_rank_map_check.R</code>)</li>
 <li>
 <strong>等高線マップモデル <code><a href="reference/contour_mds.html">contour_mds()</a></code> を実装・テスト済み</strong>(11/28): V(P) = Σ v_j/(1+d²)，布置はそのまま(<code>normalize = TRUE</code> で平均二乗距離 1)，IDW は入れない。ずれ(評定 − 高さ)を返し，plot は等高線図と誘因価曲面。<strong>確率モデル化(ガウス過程・Moran の I・SAR)は研究プロジェクト A7 に格上げ</strong>(11/28・先生)＝設計メモ・文献メモ・試作のコードは <code>~/Dropbox/02_研究/等高線マップモデル/</code> へ移した。mdspace に残るのはパッケージ関数とテストだけ。<strong>同時推定の <code><a href="reference/contour_joint_mds.html">contour_joint_mds()</a></code> を実装・テスト済み</strong>(11/29・先生の形のモデル＝類似度は alpha + beta delta を平均とする階層・評価の共分散 sigma_xi² ΩΩ + sigma_eps² I・座標は平均二乗距離 1・sigma_xi = 0 の尤度比検定は混合 chi2・評価の欠測はパタンごと・2 次元以上・A7 の <code>code/contour_abelson.R</code> と対数尤度が一致)。<strong>人ごとの切片 <code>intercept = TRUE</code>(sigma_kappa^2 11’)を足した(12/2・push 済み)</strong>＝A7 の論文(誘因価場モデル)はこの形</li>
+<li>
+<strong>DYNASCAL <code><a href="reference/dynascal_mds.html">dynascal_mds()</a></code> を実装・テスト済み</strong>(12/7・設計の正本は <code>develop/設計メモ_DYNASCAL_20261205.md</code>): 入力は布置のリスト(MDS は中で当てない)。原版 DYNASCAL.F を gfortran で動かして R 版の各段が一致することを確かめた(<code>develop/dynascal_fortran/</code>・<strong>原版のソースはリポジトリに入れない</strong>・照合 <code>develop/20261205_dynascal_check.R</code>)。原版の不具合 4 つは直した形だけを R/ に入れ，原版どおりの再現(<code>.dyn_step2_compat</code>)は develop/ の照合用だけ。座標は全時点で共通の係数で RMS = 1 に規格化し，内部で原版の枠(半径 8)に写す。退化した特異点も結果に残す。不確かさや人ごとの違いは足さない(千野先生の方法として原版どおり・A7 と組み合わせる確率版は今後の研究課題)。R/ は <code>dynascal_internal.R</code>(計算)・<code>dynascal_trajectory.R</code>(軌道 RKM4RD)・<code>dynascal_mds.R</code>(本体と S3)。DESCRIPTION の Imports に splines を足した</li>
 <li>次: 楕円版の MAP の sigma の偏り(MCMC と比べる＝秘書セッションへ申し出る)・出発点の数・実データで当てはめ直し。Stan 版の発散は adapt_delta 0.99 で消える(放置)。ordered_logistic 版。RTMB 版</li>
 <li>照合の基準: 岡太・今泉の公式 Shiny nASYMS(<a href="https://nasyms.shinyapps.io/nASYMS/" class="external-link uri">https://nasyms.shinyapps.io/nASYMS/</a> ・マニュアルは <code>develop/references/nASYMS/</code>)と書籍 Okada &amp; Imaizumi (2024) の表1.19・1.14</li>
 </ul></div>
@@ -156,9 +160,9 @@
 <td>Chino, Grorud &amp; Yoshino (1996)</td>
 <td>実装済み(2026-11-07)</td>
 </tr><tr><td>dynascal_mds()</td>
-<td>DYNASCAL</td>
-<td>千野 (Chino)</td>
-<td>未実装</td>
+<td>DYNASCAL(布置のリスト → 時点ごとのベクトル場・特異点・分離線)</td>
+<td>Chino &amp; Nakagawa (1990)</td>
+<td>実装済み(2026-12-07・原版の不具合を直した形・develop/ で原版と照合)</td>
 </tr><tr><td>circle_mds()</td>
 <td>円モデル(radius-distance)</td>
 <td>Okada &amp; Imaizumi (1987)</td>

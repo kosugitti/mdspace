@@ -5,8 +5,10 @@
 MDS (多次元尺度構成法) の各種アルゴリズム実装 + Shiny GUI パッケージ。
 科研費プロジェクト 24K06481 の成果物。CRAN公開を目指す。
 
-### 現在の状態（2026-12-02更新）
+### 現在の状態（2026-12-07更新）
 
+- **版 0.3.0(タグ v0.3.0・push 済み)＝A7 の論文(行動計量学へ 12/4
+  投稿)が参照する版**。次のセッションからはパッケージ開発に戻り，次のモデルの実装に入る(どれからかは先生と決める)
 - 設計の正本は `develop/設計メモ_20261107.md`(既存 R
   でできること・骨組み・工程・nASYMS・asymmetry・GSTATIS・千野版との照合・欠測の決定)。二相三元の円モデルは
   `develop/設計メモ_二相三元円モデル_20261117.md`，フォンミーゼスモデルは
@@ -104,6 +106,21 @@ MDS (多次元尺度構成法) の各種アルゴリズム実装 + Shiny GUI パ
   `code/contour_abelson.R` と対数尤度が一致)。**人ごとの切片
   `intercept = TRUE`(sigma_kappa^2 11’)を足した(12/2・push 済み)**＝A7
   の論文(誘因価場モデル)はこの形
+- **DYNASCAL
+  [`dynascal_mds()`](https://kosugitti.github.io/mdspace/reference/dynascal_mds.md)
+  を実装・テスト済み**(12/7・設計の正本は
+  `develop/設計メモ_DYNASCAL_20261205.md`): 入力は布置のリスト(MDS
+  は中で当てない)。原版 DYNASCAL.F を gfortran で動かして R
+  版の各段が一致することを確かめた(`develop/dynascal_fortran/`・**原版のソースはリポジトリに入れない**・照合
+  `develop/20261205_dynascal_check.R`)。原版の不具合 4
+  つは直した形だけを R/ に入れ，原版どおりの再現(`.dyn_step2_compat`)は
+  develop/ の照合用だけ。座標は全時点で共通の係数で RMS = 1
+  に規格化し，内部で原版の枠(半径
+  8)に写す。退化した特異点も結果に残す。不確かさや人ごとの違いは足さない(千野先生の方法として原版どおり・A7
+  と組み合わせる確率版は今後の研究課題)。R/ は
+  `dynascal_internal.R`(計算)・`dynascal_trajectory.R`(軌道
+  RKM4RD)・`dynascal_mds.R`(本体と S3)。DESCRIPTION の Imports に
+  splines を足した
 - 次: 楕円版の MAP の sigma の偏り(MCMC
   と比べる＝秘書セッションへ申し出る)・出発点の数・実データで当てはめ直し。Stan
   版の発散は adapt_delta 0.99 で消える(放置)。ordered_logistic 版。RTMB
@@ -175,7 +192,7 @@ MDS (多次元尺度構成法) の各種アルゴリズム実装 + Shiny GUI パ
 |----|----|----|----|
 | hfm_mds() | エルミート形式モデル(Hermitian Form Model, HFM) | Chino & Shiraiwa (1993) | 実装済み(2026-11-07) |
 | gstatis_mds() | GSTATIS(二相三元の HFM) | Chino, Grorud & Yoshino (1996) | 実装済み(2026-11-07) |
-| dynascal_mds() | DYNASCAL | 千野 (Chino) | 未実装 |
+| dynascal_mds() | DYNASCAL(布置のリスト → 時点ごとのベクトル場・特異点・分離線) | Chino & Nakagawa (1990) | 実装済み(2026-12-07・原版の不具合を直した形・develop/ で原版と照合) |
 | circle_mds() | 円モデル(radius-distance) | Okada & Imaizumi (1987) | 実装済み(2026-11-17・nASYMS と照合) |
 | ellipse_mds() | 楕円モデル II・III(引数で切り替え・I は出典が無く実装しない) | Okada (1990) | 実装済み(2026-11-20・書籍表4.4 と照合) |
 | circle_mds(list) | 二相三元の円モデル(行列のリストを渡す) | Okada & Imaizumi (1997) | 実装済み(2026-11-17・nASYMS と照合・縦横比の上限 kappa) |

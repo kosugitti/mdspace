@@ -13,6 +13,8 @@
   map model
 - [`contour_mds()`](https://kosugitti.github.io/mdspace/reference/contour_mds.md)
   : Contour map model of valences on an MDS configuration
+- [`dynascal_mds()`](https://kosugitti.github.io/mdspace/reference/dynascal_mds.md)
+  : DYNASCAL: vector fields of change in longitudinal configurations
 - [`ellipse_mds()`](https://kosugitti.github.io/mdspace/reference/ellipse_mds.md)
   : Nonmetric asymmetric MDS by the ellipse-distance (Model II) and
   radius-distance (Model III) models
@@ -32,6 +34,8 @@
   : Plot a contour map model
 - [`plot(`*`<mdspace_contour_joint>`*`)`](https://kosugitti.github.io/mdspace/reference/plot.mdspace_contour_joint.md)
   : Plot a jointly estimated contour map model
+- [`plot(`*`<mdspace_dynascal>`*`)`](https://kosugitti.github.io/mdspace/reference/plot.mdspace_dynascal.md)
+  : Plot the vector fields estimated by DYNASCAL
 - [`plot(`*`<mdspace_ellipse>`*`)`](https://kosugitti.github.io/mdspace/reference/plot.mdspace_ellipse.md)
   : Plot an ellipse-distance or radius-distance model solution
 - [`plot(`*`<mdspace_gstatis>`*`)`](https://kosugitti.github.io/mdspace/reference/plot.mdspace_gstatis.md)
