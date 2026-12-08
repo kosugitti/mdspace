@@ -230,11 +230,45 @@ the constants of the original program keep their meaning. Since positions
 and velocities are scaled by the same factor, the Jacobian, its trace and
 its determinant do not depend on the unit of the configurations.</p>
 <p>The field is a function of the position only: objects at the same place at
-the same time are assumed to move in the same way. Singular points far
-from the objects (outside their convex hull, especially near the edge of
-the disk) rest on extrapolation and should not be interpreted. The result
-depends on <code>knots</code> and <code>knots_field</code>; compare a few values.</p>
+the same time are assumed to move in the same way.</p>
     </div>
+    <div class="section level2">
+    <h2 id="reading-the-singular-points">Reading the singular points<a class="anchor" aria-label="anchor" href="#reading-the-singular-points"></a></h2>
+
+
+<p>Singular points are zeros of an estimated field, and an estimated field
+has zeros even where the true one has none. In simulations with known
+fields (seven systems, 15 to 50 objects, nine time points):</p><ul><li><p>Without error in the configurations, the singular points, their
+types and their Jacobians are recovered.</p></li>
+<li><p>When the objects do not move and the configurations differ only by
+error, the field is the error itself, and one spurious singular point
+per four to six objects appears inside the convex hull at each time
+point (about half of them saddles), whatever the size of the error.
+The check of the rotation number against the sum of indices passes at
+most time points, so it does not reveal them.</p></li>
+<li><p>With error of a few percent of the size of the configurations,
+true singular points are missed and spurious ones appear, more so with
+more objects (the interpolation passes through every object's noisy
+velocity), at the first and last time points (where the derivative of
+the time spline is least stable), and near a bifurcation, where the
+field is flat.</p></li>
+</ul><p>Before interpreting the singular points, therefore:</p><ol><li><p>Look at the size of the error. The residuals of the time spline
+give a rough upper bound: with <code>procrustes = FALSE</code> and
+<code>moving = FALSE</code>, they are <code>(conf[[l]] - center) / scale</code> minus
+<code>positions[, , l]</code>, in units of the root mean square size (1) of the
+normalized configurations. Separate MDS solutions at each time point
+can differ by much more than the change of the structure.</p></li>
+<li><p>Read only the singular points inside the convex hull of the objects
+at that time point; points outside rest on extrapolation, and the disk
+is common to all time points, so most of it is extrapolated when the
+configuration contracts. Discount the first and last time points.</p></li>
+<li><p>When the error is not small, use fewer knots in time (<code>knots = 2</code>
+or <code>3</code>) or the moving average. More knots follow the motion more
+closely but also follow the error.</p></li>
+<li><p>Keep only the singular points that stay at about the same place
+and of the same type when <code>knots</code>, <code>knots_field</code> and <code>moving</code> are
+changed, and from one time point to the next.</p></li>
+</ol></div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Chino, N., &amp; Nakagawa, M. (1990). A bifurcation model of change in group
