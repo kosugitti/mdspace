@@ -58,10 +58,47 @@
 #' its determinant do not depend on the unit of the configurations.
 #'
 #' The field is a function of the position only: objects at the same place at
-#' the same time are assumed to move in the same way. Singular points far
-#' from the objects (outside their convex hull, especially near the edge of
-#' the disk) rest on extrapolation and should not be interpreted. The result
-#' depends on `knots` and `knots_field`; compare a few values.
+#' the same time are assumed to move in the same way.
+#'
+#' @section Reading the singular points:
+#' Singular points are zeros of an estimated field, and an estimated field
+#' has zeros even where the true one has none. In simulations with known
+#' fields (seven systems, 15 to 50 objects, nine time points):
+#' \itemize{
+#'   \item Without error in the configurations, the singular points, their
+#'     types and their Jacobians are recovered.
+#'   \item When the objects do not move and the configurations differ only by
+#'     error, the field is the error itself, and one spurious singular point
+#'     per four to six objects appears inside the convex hull at each time
+#'     point (about half of them saddles), whatever the size of the error.
+#'     The check of the rotation number against the sum of indices passes at
+#'     most time points, so it does not reveal them.
+#'   \item With error of a few percent of the size of the configurations,
+#'     true singular points are missed and spurious ones appear, more so with
+#'     more objects (the interpolation passes through every object's noisy
+#'     velocity), at the first and last time points (where the derivative of
+#'     the time spline is least stable), and near a bifurcation, where the
+#'     field is flat.
+#' }
+#' Before interpreting the singular points, therefore:
+#' \enumerate{
+#'   \item Look at the size of the error. The residuals of the time spline
+#'     give a rough upper bound: with `procrustes = FALSE` and
+#'     `moving = FALSE`, they are `(conf[[l]] - center) / scale` minus
+#'     `positions[, , l]`, in units of the root mean square size (1) of the
+#'     normalized configurations. Separate MDS solutions at each time point
+#'     can differ by much more than the change of the structure.
+#'   \item Read only the singular points inside the convex hull of the objects
+#'     at that time point; points outside rest on extrapolation, and the disk
+#'     is common to all time points, so most of it is extrapolated when the
+#'     configuration contracts. Discount the first and last time points.
+#'   \item When the error is not small, use fewer knots in time (`knots = 2`
+#'     or `3`) or the moving average. More knots follow the motion more
+#'     closely but also follow the error.
+#'   \item Keep only the singular points that stay at about the same place
+#'     and of the same type when `knots`, `knots_field` and `moving` are
+#'     changed, and from one time point to the next.
+#' }
 #'
 #' @param conf A list of configurations, one per time point. Each element is
 #'   an n x 2 matrix (or an `mdspace` object whose `$conf` is used) with the
