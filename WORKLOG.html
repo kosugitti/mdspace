@@ -411,6 +411,18 @@
 <li>コミット fd08595 まで origin へ push 済み(先生の了承・原版のソースが入っていないことを確認)</li>
 <li>次: 実データでの事例(本の第 11 章の候補＝都道府県間の人口移動など)，節点の数の感度の見せ方。A7 と組み合わせたベクトル場の確率版は今後の研究課題(パッケージには入れない)</li>
 </ul></div>
+<div class="section level2">
+<h2 id="id_2026-12-08-dynascal-の検証人工データ動きのないデータ実データと-newcomb-の作り直し">2026-12-08 DYNASCAL の検証(人工データ・動きのないデータ・実データ)と Newcomb の作り直し<a class="anchor" aria-label="anchor" href="#id_2026-12-08-dynascal-%E3%81%AE%E6%A4%9C%E8%A8%BC%E4%BA%BA%E5%B7%A5%E3%83%87%E3%83%BC%E3%82%BF%E5%8B%95%E3%81%8D%E3%81%AE%E3%81%AA%E3%81%84%E3%83%87%E3%83%BC%E3%82%BF%E5%AE%9F%E3%83%87%E3%83%BC%E3%82%BF%E3%81%A8-newcomb-%E3%81%AE%E4%BD%9C%E3%82%8A%E7%9B%B4%E3%81%97"></a></h2>
+<ul><li>
+<code>develop/dynascal_validation/</code>: 人工データ 7 系(吸い込み・鞍点・らせん・中心・Duffing・Van der Pol・分岐)× 誤差 × 人数 × 節点 × 10 反復の格子(<code>run_grid.R</code>・<code>analyze_grid.R</code>)，Newcomb の設定の感度，動きのないデータ(<code>run_null.R</code>)，世界銀行の開発指標 179 か国(<code>worldbank.R</code>・生データは入れず <code>fetch_worldbank.sh</code> で取り直す)，動きのないデータとの比較(<code>null_compare.R</code>・<code>run_null_compare.R</code>)，Newcomb の同時推定(<code>newcomb_joint.R</code>・<code>run_newcomb_joint_null.R</code>)。記録の正本は設計メモ 10〜13 節</li>
+<li>わかった: 誤差なしなら特異点は戻る。誤差が数%で見落としと偽の点が出る(凸包の外・端の時点・人数が多いほど・分岐の近くで悪い。節点 2 のほうが強い)。動きのないデータでも人数に比例した数(15・25・50 人で約 4・6・9 個/時点)の偽の点が出て指数の確かめも通る。動きのないデータと比べる時点ごとの確かめは効く(偽陽性なし)が，どの点が本物かは言えない</li>
+<li>Newcomb: 週ごとの isoMDS の布置は誤差約 50%。罰則つきの順序 SMACOF で全週を同時に解くと誤差 2〜4%(stress はほぼ同じ)になったが，動きのないデータと区別できない(0/15 週)＝人ごとにばらばらの動きで，特異点を読む事例には向かない</li>
+<li>R/: <code><a href="reference/dynascal_mds.html">dynascal_mds()</a></code> のヘルプに「Reading the singular points」の節(db7ae18)</li>
+<li>決定(先生): 動きのないデータとの比較は develop/ の研究にとどめる(パッケージに入れない・不確かさにも踏み込まない)。世界銀行のデータはパッケージに入れない</li>
+<li>計算は秘書の許可のもとで Newton(格子 16.8 分＝申し出の 6 分を超えて途中で知らせなかった→以後は 14 分の見張りをつけた・比較 11.1 分・Newcomb 4.4 分)</li>
+<li>コミット bab4b96 まで push 済み。8e47f6b(Newcomb の作り直し)は未 push</li>
+<li>次: 本の第 11 章の事例を選ぶ(別の実データを探す・人工データで「読める例」を作り Newcomb を「読めない例」と対にする・千野 1984b の布置を探す)。新しい関数の候補はお勧め順に prefmap_mds()(contour_mds() と並べられる)→ indscal_mds()。どれからかは先生が決める</li>
+</ul></div>
 </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
