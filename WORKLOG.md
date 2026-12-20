@@ -310,3 +310,12 @@
 - 計算は秘書の許可のもとで Newton(格子 16.8 分＝申し出の 6 分を超えて途中で知らせなかった→以後は 14 分の見張りをつけた・比較 11.1 分・Newcomb 4.4 分)
 - コミット bab4b96 まで push 済み。8e47f6b(Newcomb の作り直し)は未 push
 - 次: 本の第 11 章の事例を選ぶ(別の実データを探す・人工データで「読める例」を作り Newcomb を「読めない例」と対にする・千野 1984b の布置を探す)。新しい関数の候補はお勧め順に prefmap_mds()(contour_mds() と並べられる)→ indscal_mds()。どれからかは先生が決める
+
+## 2026-12-20 prefmap_mds()(PREFMAP の外部分析と属性の当てはめ)
+- 先生の決定: 設計案をすべて承認(段階 I まで入れ対象の不足は止める・非計量版は入れない・属性の当てはめ cosθ は model = "vector" に含める)。用途は pairsim(`Git/pairsim/`)とアイデア帳 2026-12-19(不気味の谷)
+- 設計メモ `develop/設計メモ_PREFMAP_20261220.md`
+- `R/prefmap_mds.R`: `prefmap_mds(conf, ratings, model, direction, normalize)`。人ごとに最小二乗(NA の対象は外す)。二次の部分を対称行列 C にまとめ，停留点 −C⁻¹b/2，距離の向きの重み(固有値)で ideal・anti-ideal・saddle・degenerate。general は回転(固有ベクトル)も。`model = "all"` は 4 段階と隣り合う段階の F 検定(phase_test)。predict(model を選べる)・print・summary(extra に段階ごとの表と F 検定)・plot(vector は重相関 R に比例する矢印，理想点モデルは印と `person` でその人の等選好線)
+- テスト `tests/testthat/test-prefmap.R`(lm と一致・smacof::biplotmds と一致(中心化した布置で)・理想点・重み・回転の回復・回転と平行移動・F を anova と照合・名前・NA・観測不足・3 次元・メソッド)と test-methods のクラス一覧。全 522 件通過・check_man 問題なし
+- 未確認: Carroll (1972) は手元になく，出典のページと F 検定の形は原典で確かめていない(ヘルプの @references は一般に知られた書誌で書いた)
+- 未 push(先生の承認待ち)
+- 次: 原典の確認，pairsim と組み合わせた事例，必要なら非計量版
