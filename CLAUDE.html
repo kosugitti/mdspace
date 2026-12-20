@@ -37,8 +37,10 @@
 <h2 id="概要">概要<a class="anchor" aria-label="anchor" href="#%E6%A6%82%E8%A6%81"></a></h2>
 <p>MDS (多次元尺度構成法) の各種アルゴリズム実装 + Shiny GUI パッケージ。 科研費プロジェクト 24K06481 の成果物。CRAN公開を目指す。</p>
 <div class="section level3">
-<h3 id="現在の状態2026-12-08更新">現在の状態（2026-12-08更新）<a class="anchor" aria-label="anchor" href="#%E7%8F%BE%E5%9C%A8%E3%81%AE%E7%8A%B6%E6%85%8B2026-12-08%E6%9B%B4%E6%96%B0"></a></h3>
+<h3 id="現在の状態2026-12-20更新">現在の状態（2026-12-20更新）<a class="anchor" aria-label="anchor" href="#%E7%8F%BE%E5%9C%A8%E3%81%AE%E7%8A%B6%E6%85%8B2026-12-20%E6%9B%B4%E6%96%B0"></a></h3>
 <ul><li>
+<strong><code><a href="reference/prefmap_mds.html">prefmap_mds()</a></code> を実装・テスト済み(12/20・未 push)</strong>: Carroll (1972) の段階 IV〜I を <code>model = "vector"/"circle"/"ellipse"/"general"/"all"</code>(all は人ごとの段階の F 検定)。計量版(最小二乗)だけ・非計量版は入れない(先生)。vector の単位ベクトル＝方向余弦 cosθ で属性の当てはめ(pairsim の用途)も兼ねる。重みの符号は縛らず理想点・反理想点・鞍点を記録。general は対象の数が母数＋1 に足りなければ止める。<code>conf</code>・<code>ratings</code> の受け方は contour_mds と同じ(<code>.contour_ratings()</code> を共用)。次=原典のページの確認，事例(pairsim・不気味の谷)</li>
+<li>
 <strong>版 0.3.0(タグ v0.3.0・push 済み)＝A7 の論文(行動計量学へ 12/4 投稿)が参照する版</strong>。次のセッションからはパッケージ開発に戻り，次のモデルの実装に入る(どれからかは先生と決める)</li>
 <li>設計の正本は <code>develop/設計メモ_20261107.md</code>(既存 R でできること・骨組み・工程・nASYMS・asymmetry・GSTATIS・千野版との照合・欠測の決定)。二相三元の円モデルは <code>develop/設計メモ_二相三元円モデル_20261117.md</code>，フォンミーゼスモデルは <code>develop/設計メモ_フォンミーゼスモデル_20261118.md</code>，楕円モデルは <code>develop/設計メモ_楕円モデル_20261119.md</code>
 </li>
@@ -129,9 +131,9 @@
 <td>Carroll &amp; Chang (1970)</td>
 <td>未実装</td>
 </tr><tr><td>prefmap_mds()</td>
-<td>選好マッピング（PREFMAP）</td>
+<td>選好マッピング（PREFMAP・4段階＋属性の当てはめ cosθ・計量版）</td>
 <td>Carroll (1972)</td>
-<td>未実装</td>
+<td>実装済み(2026-12-20・設計は develop/設計メモ_PREFMAP_20261220.md)</td>
 </tr><tr><td>dual_scaling()</td>
 <td>双対尺度法 / コレスポンデンス分析</td>
 <td>Nishisato (1980) / Benzécri (1973)</td>

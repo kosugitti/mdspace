@@ -423,6 +423,18 @@
 <li>コミット bab4b96 まで push 済み。8e47f6b(Newcomb の作り直し)は未 push</li>
 <li>次: 本の第 11 章の事例を選ぶ(別の実データを探す・人工データで「読める例」を作り Newcomb を「読めない例」と対にする・千野 1984b の布置を探す)。新しい関数の候補はお勧め順に prefmap_mds()(contour_mds() と並べられる)→ indscal_mds()。どれからかは先生が決める</li>
 </ul></div>
+<div class="section level2">
+<h2 id="id_2026-12-20-prefmap_mdsprefmap-の外部分析と属性の当てはめ">2026-12-20 prefmap_mds()(PREFMAP の外部分析と属性の当てはめ)<a class="anchor" aria-label="anchor" href="#id_2026-12-20-prefmap_mdsprefmap-%E3%81%AE%E5%A4%96%E9%83%A8%E5%88%86%E6%9E%90%E3%81%A8%E5%B1%9E%E6%80%A7%E3%81%AE%E5%BD%93%E3%81%A6%E3%81%AF%E3%82%81"></a></h2>
+<ul><li>先生の決定: 設計案をすべて承認(段階 I まで入れ対象の不足は止める・非計量版は入れない・属性の当てはめ cosθ は model = “vector” に含める)。用途は pairsim(<code>Git/pairsim/</code>)とアイデア帳 2026-12-19(不気味の谷)</li>
+<li>設計メモ <code>develop/設計メモ_PREFMAP_20261220.md</code>
+</li>
+<li>
+<code>R/prefmap_mds.R</code>: <code>prefmap_mds(conf, ratings, model, direction, normalize)</code>。人ごとに最小二乗(NA の対象は外す)。二次の部分を対称行列 C にまとめ，停留点 −C⁻¹b/2，距離の向きの重み(固有値)で ideal・anti-ideal・saddle・degenerate。general は回転(固有ベクトル)も。<code>model = "all"</code> は 4 段階と隣り合う段階の F 検定(phase_test)。predict(model を選べる)・print・summary(extra に段階ごとの表と F 検定)・plot(vector は重相関 R に比例する矢印，理想点モデルは印と <code>person</code> でその人の等選好線)</li>
+<li>テスト <code>tests/testthat/test-prefmap.R</code>(lm と一致・smacof::biplotmds と一致(中心化した布置で)・理想点・重み・回転の回復・回転と平行移動・F を anova と照合・名前・NA・観測不足・3 次元・メソッド)と test-methods のクラス一覧。全 522 件通過・check_man 問題なし</li>
+<li>未確認: Carroll (1972) は手元になく，出典のページと F 検定の形は原典で確かめていない(ヘルプの @references は一般に知られた書誌で書いた)</li>
+<li>未 push(先生の承認待ち)</li>
+<li>次: 原典の確認，pairsim と組み合わせた事例，必要なら非計量版</li>
+</ul></div>
 </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

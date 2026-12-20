@@ -86,10 +86,16 @@ MIT
   : Plot a GSTATIS solution
 - [`plot(`*`<mdspace_hfm>`*`)`](https://kosugitti.github.io/mdspace/reference/plot.mdspace_hfm.md)
   : Plot one complex plane of an HFM solution
+- [`plot(`*`<mdspace_prefmap>`*`)`](https://kosugitti.github.io/mdspace/reference/plot.mdspace_prefmap.md)
+  : Plot a PREFMAP model
 - [`plot(`*`<mdspace_vonmises>`*`)`](https://kosugitti.github.io/mdspace/reference/plot.mdspace_vonmises.md)
   : Plot a von Mises model solution
 - [`predict(`*`<mdspace_contour>`*`)`](https://kosugitti.github.io/mdspace/reference/predict.mdspace_contour.md)
   : Valences of a contour map model at given points
+- [`predict(`*`<mdspace_prefmap>`*`)`](https://kosugitti.github.io/mdspace/reference/predict.mdspace_prefmap.md)
+  : Predicted ratings of a PREFMAP model at given points
+- [`prefmap_mds()`](https://kosugitti.github.io/mdspace/reference/prefmap_mds.md)
+  : External preference mapping (PREFMAP) and property fitting
 - [`print(`*`<mdspace>`*`)`](https://kosugitti.github.io/mdspace/reference/print.mdspace.md)
   : Print an mdspace object
 - [`print(`*`<summary.mdspace>`*`)`](https://kosugitti.github.io/mdspace/reference/print.summary.mdspace.md)

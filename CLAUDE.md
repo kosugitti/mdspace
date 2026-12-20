@@ -5,8 +5,18 @@
 MDS (多次元尺度構成法) の各種アルゴリズム実装 + Shiny GUI パッケージ。
 科研費プロジェクト 24K06481 の成果物。CRAN公開を目指す。
 
-### 現在の状態（2026-12-08更新）
+### 現在の状態（2026-12-20更新）
 
+- **[`prefmap_mds()`](https://kosugitti.github.io/mdspace/reference/prefmap_mds.md)
+  を実装・テスト済み(12/20・未 push)**: Carroll (1972) の段階 IV〜I を
+  `model = "vector"/"circle"/"ellipse"/"general"/"all"`(all
+  は人ごとの段階の F
+  検定)。計量版(最小二乗)だけ・非計量版は入れない(先生)。vector
+  の単位ベクトル＝方向余弦 cosθ で属性の当てはめ(pairsim
+  の用途)も兼ねる。重みの符号は縛らず理想点・反理想点・鞍点を記録。general
+  は対象の数が母数＋1 に足りなければ止める。`conf`・`ratings` の受け方は
+  contour_mds と同じ(`.contour_ratings()`
+  を共用)。次=原典のページの確認，事例(pairsim・不気味の谷)
 - **版 0.3.0(タグ v0.3.0・push 済み)＝A7 の論文(行動計量学へ 12/4
   投稿)が参照する版**。次のセッションからはパッケージ開発に戻り，次のモデルの実装に入る(どれからかは先生と決める)
 - 設計の正本は `develop/設計メモ_20261107.md`(既存 R
@@ -189,7 +199,7 @@ MDS (多次元尺度構成法) の各種アルゴリズム実装 + Shiny GUI パ
 | classical_mds() | 古典的MDS（Torgerson法） | Torgerson (1952) | 未実装 |
 | kruskal_mds() | 非計量MDS（Kruskal法） | Kruskal (1964) | 未実装 |
 | indscal_mds() | 個人差MDS（INDSCAL） | Carroll & Chang (1970) | 未実装 |
-| prefmap_mds() | 選好マッピング（PREFMAP） | Carroll (1972) | 未実装 |
+| prefmap_mds() | 選好マッピング（PREFMAP・4段階＋属性の当てはめ cosθ・計量版） | Carroll (1972) | 実装済み(2026-12-20・設計は develop/設計メモ_PREFMAP_20261220.md) |
 | dual_scaling() | 双対尺度法 / コレスポンデンス分析 | Nishisato (1980) / Benzécri (1973) | 未実装 |
 | mca() | 多重対応分析 | Greenacre (1984) | 未実装 |
 | som() | 自己組織化写像（SOM） | Kohonen (1982) | 未実装 |
